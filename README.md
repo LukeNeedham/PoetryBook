@@ -57,6 +57,10 @@ at a time and curls between them; `geometry/` and `turn/` are the framework-free
 the Storage Access Framework: every subfolder is a book and every `.txt` file in it a poem, with loose files going
 into a book called Misc.
 
+## Wishlist
+
+What is wanted next is in the [wishlist](https://github.com/LukeNeedham/PoetryBook/tree/main/wishlist), one Markdown file per idea.
+
 ## License
 
 All rights reserved. See [LICENSE](LICENSE).
