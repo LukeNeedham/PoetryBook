@@ -57,10 +57,6 @@ at a time and curls between them; `geometry/` and `turn/` are the framework-free
 the Storage Access Framework: every subfolder is a book and every `.txt` file in it a poem, with loose files going
 into a book called Misc.
 
-## Contributing
-
-Branch from `main`, make the change, and open a pull request. CI must be green before it is merged.
-
 ## License
 
 All rights reserved. See [LICENSE](LICENSE).
