@@ -14,6 +14,7 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.ui.NavDisplay
 import com.lukeneedham.common.ui.navBackTransition
 import com.lukeneedham.common.ui.navForwardTransition
+import com.lukeneedham.common.ui.navPredictiveBackTransition
 import com.lukeneedham.poetrybook.ui.theme.paperColors
 
 /** Owns the back stack and the [NavDisplay]. Called only by `Root`. */
@@ -34,7 +35,7 @@ fun AppNavigation() {
         // is ever see-through (a crossfade over the white window background flashes in dark mode).
         transitionSpec = navForwardTransition(),
         popTransitionSpec = navBackTransition(),
-        predictivePopTransitionSpec = navBackTransition(),
+        predictivePopTransitionSpec = navPredictiveBackTransition(),
         onBack = { backStack.removeLastOrNull() },
         entryProvider = { key -> routeEntryProvider(backStack, key) },
     )
