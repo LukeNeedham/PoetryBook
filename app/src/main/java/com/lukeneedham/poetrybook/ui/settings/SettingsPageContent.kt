@@ -1,6 +1,9 @@
 package com.lukeneedham.poetrybook.ui.settings
 
 import android.net.Uri
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -19,7 +22,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,7 +56,7 @@ internal fun SettingsPageContent(
     modifier: Modifier = Modifier,
     onOpenDebug: (() -> Unit)? = null,
 ) {
-    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(modifier = modifier.fillMaxSize(), color = AppTheme.current.colors.background) {
         Column(
             modifier = Modifier
                 .windowInsetsPadding(WindowInsets.safeDrawing)
@@ -75,13 +77,13 @@ internal fun SettingsPageContent(
                 }
                 Text(
                     text = stringResource(R.string.settings),
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 28.sp, lineHeight = 36.sp),
                 )
             }
 
             Text(
                 text = stringResource(R.string.bin),
-                style = MaterialTheme.typography.titleMedium,
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onOpenBin)
@@ -92,7 +94,7 @@ internal fun SettingsPageContent(
             if (onOpenDebug != null) {
                 Text(
                     text = stringResource(R.string.debug),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(onClick = onOpenDebug)
@@ -103,13 +105,13 @@ internal fun SettingsPageContent(
 
             Text(
                 text = stringResource(R.string.import_title),
-                style = MaterialTheme.typography.titleMedium,
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
                 modifier = Modifier.padding(start = 8.dp, top = 24.dp),
             )
             Text(
                 text = stringResource(R.string.import_description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
+                color = AppTheme.current.colors.textSecondary,
                 modifier = Modifier.padding(start = 8.dp, top = 4.dp),
             )
             Button(
@@ -131,11 +133,11 @@ internal fun SettingsPageContent(
             if (status != null) {
                 Text(
                     text = status,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
                     color = if (importState == ImportState.Failed) {
-                        MaterialTheme.colorScheme.error
+                        AppTheme.current.colors.failed
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                        AppTheme.current.colors.textSecondary
                     },
                     modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 24.dp),
                 )

@@ -15,7 +15,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.lukeneedham.common.ui.navBackTransition
 import com.lukeneedham.common.ui.navForwardTransition
 import com.lukeneedham.common.ui.navPredictiveBackTransition
-import com.lukeneedham.poetrybook.ui.theme.paperColors
+import com.lukeneedham.poetrybook.ui.theme.AppTheme
 
 /** Owns the back stack and the [NavDisplay]. Called only by `Root`. */
 @Composable
@@ -24,7 +24,7 @@ fun AppNavigation() {
 
     NavDisplay(
         // Paper behind the screens, so a transition never shows anything else through a gap.
-        modifier = Modifier.background(paperColors().paper),
+        modifier = Modifier.background(AppTheme.current.colors.paper),
         backStack = backStack,
         // Each page has a view model of its own, kept for as long as the page is on the back stack
         entryDecorators = listOf(

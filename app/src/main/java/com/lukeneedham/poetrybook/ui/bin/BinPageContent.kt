@@ -1,6 +1,9 @@
 package com.lukeneedham.poetrybook.ui.bin
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -17,7 +20,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,7 +41,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lukeneedham.poetrybook.R
 import com.lukeneedham.poetrybook.ui.book.formatTimestamp
-import com.lukeneedham.poetrybook.ui.theme.PoemFont
 import androidx.compose.ui.tooling.preview.Preview
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
 import com.lukeneedham.poetrybook.data.BinBook
@@ -56,14 +57,14 @@ internal fun BinPageContent(
     BinScaffold(title = stringResource(R.string.bin), onBack = onBack) {
         Text(
             text = stringResource(R.string.bin_description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
+            color = AppTheme.current.colors.textSecondary,
             modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
         )
         if (books.isEmpty() && poems.isEmpty()) {
             Text(
                 text = stringResource(R.string.bin_empty),
-                style = MaterialTheme.typography.bodyLarge,
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp),
                 modifier = Modifier.padding(start = 8.dp, top = 24.dp),
             )
         }
@@ -96,7 +97,7 @@ internal fun BinPageContent(
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMedium,
+        style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
         modifier = Modifier.padding(start = 8.dp, top = 24.dp, bottom = 4.dp),
     )
 }
@@ -109,11 +110,11 @@ private fun BinRow(title: String, subtitle: String, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 12.dp),
     ) {
-        Text(text = title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text = title, style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
             text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp),
+            color = AppTheme.current.colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

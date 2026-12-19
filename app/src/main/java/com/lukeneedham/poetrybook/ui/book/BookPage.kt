@@ -45,7 +45,6 @@ import com.lukeneedham.poetrybook.data.Poem
 import com.lukeneedham.poetrybook.pageturn.PageTurnBook
 import com.lukeneedham.poetrybook.pageturn.rememberPageTurnState
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
-import com.lukeneedham.poetrybook.ui.theme.paperColors
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 

@@ -1,6 +1,7 @@
 package com.lukeneedham.poetrybook.ui.book
 
 import androidx.compose.foundation.background
+import com.lukeneedham.poetrybook.ui.theme.AppTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +18,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lukeneedham.poetrybook.R
-import com.lukeneedham.poetrybook.ui.theme.paperColors
 
 /**
  * The buttons along the top of the book: the bookshelf and a ribbon for the contents on the left,
@@ -43,7 +43,7 @@ internal fun BookToolbar(
     onToggleEditing: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = paperColors()
+    val colors = AppTheme.current.colors
     Column(modifier = modifier.fillMaxWidth().background(colors.paper)) {
         Row(
             modifier = Modifier
@@ -56,14 +56,14 @@ internal fun BookToolbar(
                 Icon(
                     painter = painterResource(R.drawable.ic_shelf),
                     contentDescription = stringResource(R.string.bookshelf),
-                    tint = colors.accent,
+                    tint = colors.paperAccent,
                 )
             }
             IconButton(onClick = onOpenContents) {
                 Icon(
                     painter = painterResource(R.drawable.ic_ribbon),
                     contentDescription = stringResource(R.string.contents),
-                    tint = colors.accent,
+                    tint = colors.paperAccent,
                 )
             }
             Box(Modifier.weight(1f))
@@ -71,21 +71,21 @@ internal fun BookToolbar(
                 Icon(
                     painter = painterResource(R.drawable.ic_share),
                     contentDescription = stringResource(R.string.share),
-                    tint = colors.accent.copy(alpha = if (canShare) 1f else 0.35f),
+                    tint = colors.paperAccent.copy(alpha = if (canShare) 1f else 0.35f),
                 )
             }
             IconButton(onClick = onOpenHistory, enabled = hasPoem) {
                 Icon(
                     painter = painterResource(R.drawable.ic_history),
                     contentDescription = stringResource(R.string.history),
-                    tint = colors.accent.copy(alpha = if (hasPoem) 1f else 0.35f),
+                    tint = colors.paperAccent.copy(alpha = if (hasPoem) 1f else 0.35f),
                 )
             }
             IconButton(onClick = onOpenNotepad, enabled = hasPoem) {
                 Icon(
                     painter = painterResource(R.drawable.ic_notepad),
                     contentDescription = stringResource(R.string.notepad),
-                    tint = colors.accent.copy(alpha = if (hasPoem) 1f else 0.35f),
+                    tint = colors.paperAccent.copy(alpha = if (hasPoem) 1f else 0.35f),
                 )
             }
             // The contents page has no poem to edit.
@@ -93,7 +93,7 @@ internal fun BookToolbar(
                 Icon(
                     painter = painterResource(if (editing) R.drawable.ic_check else R.drawable.ic_pencil),
                     contentDescription = stringResource(if (editing) R.string.done else R.string.edit),
-                    tint = colors.accent.copy(alpha = if (editing || canEdit) 1f else 0.35f),
+                    tint = colors.paperAccent.copy(alpha = if (editing || canEdit) 1f else 0.35f),
                 )
             }
         }

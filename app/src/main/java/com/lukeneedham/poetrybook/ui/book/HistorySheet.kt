@@ -1,6 +1,10 @@
 package com.lukeneedham.poetrybook.ui.book
 
 import com.lukeneedham.poetrybook.data.HistoryChunkSize
+import com.lukeneedham.poetrybook.ui.theme.AppTheme
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +18,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,7 +56,7 @@ fun HistorySheet(
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text(
             text = stringResource(R.string.history),
-            style = MaterialTheme.typography.titleLarge,
+            style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 22.sp, lineHeight = 28.sp),
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
         )
         if (history == null || (history.entries.isEmpty() && history.total > 0)) {
@@ -100,19 +103,19 @@ private fun VersionSummary(entry: HistoryEntry, current: Boolean) {
     Column {
         Text(
             text = formatTimestamp(entry.version.createdAt),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
+            style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
+            color = AppTheme.current.colors.accent,
         )
         if (current) {
             Text(
                 text = stringResource(R.string.history_current),
-                style = MaterialTheme.typography.labelMedium,
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.5.sp),
             )
         }
         Text(
             text = changeDescription(entry.change),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
+            color = AppTheme.current.colors.textSecondary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )

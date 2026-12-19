@@ -62,7 +62,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -97,10 +96,7 @@ import androidx.compose.ui.unit.sp
 import com.lukeneedham.poetrybook.R
 import com.lukeneedham.poetrybook.data.Book
 import com.lukeneedham.poetrybook.data.BookSort
-import com.lukeneedham.poetrybook.ui.theme.PoemFont
-import com.lukeneedham.poetrybook.ui.theme.TitleFont
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
-import com.lukeneedham.poetrybook.ui.theme.paperColors
 import org.koin.compose.viewmodel.koinViewModel
 
 /** The bookshelf. [onOpenBook] is called with the book to open. */

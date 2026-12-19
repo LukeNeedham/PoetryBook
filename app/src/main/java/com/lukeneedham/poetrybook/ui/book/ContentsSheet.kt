@@ -1,6 +1,9 @@
 package com.lukeneedham.poetrybook.ui.book
 
 import androidx.activity.compose.BackHandler
+import com.lukeneedham.poetrybook.ui.theme.AppTheme
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,7 +33,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,8 +51,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lukeneedham.poetrybook.R
 import com.lukeneedham.poetrybook.data.Poem
-import com.lukeneedham.poetrybook.ui.theme.PoemFont
-import com.lukeneedham.poetrybook.ui.theme.TitleFont
 
 /**
  * The contents page: a sheet that drops down from the top of the screen and lists every poem.
@@ -96,7 +96,7 @@ fun ContentsSheet(
         ) {
             Surface(
                 shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = AppTheme.current.colors.sheet,
                 shadowElevation = 12.dp,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -111,7 +111,7 @@ fun ContentsSheet(
                     ) {
                         Text(
                             text = stringResource(R.string.contents),
-                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = TitleFont),
+                            style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 22.sp, lineHeight = 28.sp),
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable(onClick = onSelectContentsPage)
@@ -137,7 +137,7 @@ fun ContentsSheet(
                                     .reorderable(reorder, key = poem.id, enabled = index < poems.size - 1)
                                     .then(
                                         if (dragged) {
-                                            Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                                            Modifier.background(AppTheme.current.colors.sheetHighlight)
                                         } else {
                                             Modifier
                                         },
@@ -160,9 +160,9 @@ internal fun ContentsRow(
     current: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    textColor: Color = MaterialTheme.colorScheme.onSurface,
-    currentColor: Color = MaterialTheme.colorScheme.primary,
-    numberColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    textColor: Color = AppTheme.current.colors.textPrimary,
+    currentColor: Color = AppTheme.current.colors.accent,
+    numberColor: Color = AppTheme.current.colors.textSecondary,
 ) {
     Row(
         modifier = modifier
@@ -173,9 +173,7 @@ internal fun ContentsRow(
     ) {
         Text(
             text = poem.title.ifBlank { stringResource(R.string.untitled) },
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontFamily = PoemFont,
-                fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
+            style = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp).copy(fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
                 fontStyle = if (poem.title.isBlank()) FontStyle.Italic else FontStyle.Normal,
             ),
             color = if (current) currentColor else textColor,
@@ -185,7 +183,7 @@ internal fun ContentsRow(
         )
         Text(
             text = number.toString(),
-            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = PoemFont),
+            style = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
             color = numberColor,
             modifier = Modifier.padding(start = 16.dp),
         )
@@ -215,7 +213,7 @@ private fun DismissHandle(onDismiss: () -> Unit) {
             Modifier
                 .size(width = 36.dp, height = 4.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
+                .background(AppTheme.current.colors.textSecondary.copy(alpha = 0.4f)),
         )
     }
 }

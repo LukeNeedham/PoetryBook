@@ -1,6 +1,9 @@
 package com.lukeneedham.poetrybook.ui.shelf
 
 import androidx.compose.foundation.BorderStroke
+import com.lukeneedham.poetrybook.ui.theme.AppTheme
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,7 +21,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -34,8 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lukeneedham.poetrybook.R
 import com.lukeneedham.poetrybook.data.Book
-import com.lukeneedham.poetrybook.ui.theme.TitleFont
-import com.lukeneedham.poetrybook.ui.theme.paperColors
 import kotlinx.coroutines.launch
 
 /** The colour of the title on every cover. */
@@ -90,7 +90,7 @@ internal fun ColorPickerSheet(
     onSelect: (Color) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = paperColors()
+    val colors = AppTheme.current.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
@@ -102,7 +102,7 @@ internal fun ColorPickerSheet(
         Column(Modifier.navigationBarsPadding()) {
             Text(
                 text = stringResource(R.string.book_colour),
-                style = MaterialTheme.typography.titleMedium.copy(fontFamily = TitleFont, fontWeight = FontWeight.SemiBold),
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(fontWeight = FontWeight.SemiBold),
                 color = colors.ink,
                 modifier = Modifier.padding(horizontal = 24.dp),
             )
@@ -122,7 +122,7 @@ internal fun ColorPickerSheet(
                             .clip(CircleShape)
                             .background(colour)
                             .then(
-                                if (isSelected) Modifier.border(BorderStroke(3.dp, colors.accent), CircleShape) else Modifier,
+                                if (isSelected) Modifier.border(BorderStroke(3.dp, colors.paperAccent), CircleShape) else Modifier,
                             )
                             .clickable {
                                 onSelect(colour)

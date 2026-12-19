@@ -1,6 +1,7 @@
 package com.lukeneedham.poetrybook.ui.book
 
 import android.content.Context
+import androidx.compose.ui.unit.sp
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -43,7 +44,6 @@ import com.lukeneedham.poetrybook.data.Poem
 import com.lukeneedham.poetrybook.pageturn.PageTurnBook
 import com.lukeneedham.poetrybook.pageturn.rememberPageTurnState
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
-import com.lukeneedham.poetrybook.ui.theme.paperColors
 
 /**
  * [poems] are the open book's poems, ending in the blank one. [poemToShow] is a poem to turn to once,
@@ -117,7 +117,7 @@ internal fun BookPageContent(
 
     BackHandler(enabled = editing) { stopEditing() }
 
-    Box(modifier = modifier.fillMaxSize().background(paperColors().paper)) {
+    Box(modifier = modifier.fillMaxSize().background(AppTheme.current.colors.paper)) {
         // The status bar and sides are dealt with here, once, so the toolbar sits below the status
         // bar and the pages (which only add what's left, e.g. the keyboard) sit below the toolbar.
         Column(

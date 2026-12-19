@@ -62,7 +62,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -97,10 +96,7 @@ import androidx.compose.ui.unit.sp
 import com.lukeneedham.poetrybook.R
 import com.lukeneedham.poetrybook.data.Book
 import com.lukeneedham.poetrybook.data.BookSort
-import com.lukeneedham.poetrybook.ui.theme.PoemFont
-import com.lukeneedham.poetrybook.ui.theme.TitleFont
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
-import com.lukeneedham.poetrybook.ui.theme.paperColors
 
 /** Stands for the book being created in [ShelfPageContent]'s `editing` state; no real document id is empty. */
 private const val NewBook = ""
@@ -131,7 +127,7 @@ internal fun ShelfPageContent(
     onOpenSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = paperColors()
+    val colors = AppTheme.current.colors
     // The id of the book being edited, NewBook for the one being created, or null.
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var failed by rememberSaveable { mutableStateOf(false) }
@@ -165,7 +161,7 @@ internal fun ShelfPageContent(
         ) {
             Text(
                 text = stringResource(R.string.bookshelf),
-                style = MaterialTheme.typography.headlineMedium.copy(fontFamily = TitleFont),
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 28.sp, lineHeight = 36.sp),
                 color = colors.ink,
                 modifier = Modifier.weight(1f),
             )
@@ -173,7 +169,7 @@ internal fun ShelfPageContent(
                 Icon(
                     painter = painterResource(R.drawable.ic_search),
                     contentDescription = stringResource(R.string.search),
-                    tint = colors.accent,
+                    tint = colors.paperAccent,
                 )
             }
             SortMenu(sort = sort, onSortChange = onSortChange)
@@ -181,7 +177,7 @@ internal fun ShelfPageContent(
                 Icon(
                     painter = painterResource(R.drawable.ic_settings),
                     contentDescription = stringResource(R.string.settings),
-                    tint = colors.accent,
+                    tint = colors.paperAccent,
                 )
             }
         }
@@ -284,14 +280,14 @@ private fun DeleteBookDialog(book: Book, onConfirm: () -> Unit, onDismiss: () ->
 
 @Composable
 private fun SortMenu(sort: BookSort, onSortChange: (BookSort) -> Unit) {
-    val colors = paperColors()
+    val colors = AppTheme.current.colors
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
             Icon(
                 painter = painterResource(R.drawable.ic_sort),
                 contentDescription = stringResource(R.string.sort_books),
-                tint = colors.accent,
+                tint = colors.paperAccent,
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -328,9 +324,7 @@ private val CoverShape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp, t
 /** The name on a cover. Shown by [BookCover] and edited by [BookEditor], so the two look the same. */
 @Composable
 private fun coverTitleStyle(): TextStyle =
-    MaterialTheme.typography.titleMedium.copy(
-        fontFamily = PoemFont,
-        fontWeight = FontWeight.SemiBold,
+    TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(fontWeight = FontWeight.SemiBold,
         color = CoverTextColor,
         textAlign = TextAlign.Center,
     )
@@ -434,7 +428,7 @@ internal fun BookCoverFace(book: Book, modifier: Modifier = Modifier, showCount:
                 .then(padding),
         )
         if (showCount) {
-            val countStyle = MaterialTheme.typography.bodySmall
+            val countStyle = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp)
             Text(
                 text = pluralStringResource(R.plurals.poem_count, book.poemCount, book.poemCount),
                 style = countStyle.scaledBy(scale),
@@ -468,15 +462,13 @@ private fun BookCover(book: Book, onClick: () -> Unit, onEdit: () -> Unit) {
 /** The "New book" label on the empty outlined book. The editor keeps showing it, in this style, until a name is typed. */
 @Composable
 private fun newBookLabelStyle(): TextStyle =
-    MaterialTheme.typography.titleMedium.copy(
-        fontFamily = PoemFont,
-        color = paperColors().faintInk,
+    TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(color = AppTheme.current.colors.faintInk,
         textAlign = TextAlign.Center,
     )
 
 @Composable
 private fun NewBookTile(onClick: () -> Unit) {
-    val colors = paperColors()
+    val colors = AppTheme.current.colors
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(
             modifier = Modifier
@@ -525,7 +517,7 @@ private fun BookEditor(
     onConfirm: (name: String, color: Color, onDone: () -> Unit) -> Unit,
     onCancel: () -> Unit,
 ) {
-    val colors = paperColors()
+    val colors = AppTheme.current.colors
     // Plain `remember`, not saveable: saved state is kept per shelf item, so a saveable editor
     // would bring back the text of an earlier edit of the same book (and a rename that gives a
     // book an id it once had would do the same). Every edit starts from the book as it is now.
@@ -640,8 +632,8 @@ private fun BookEditor(
             if (failed) {
                 Text(
                     text = stringResource(R.string.new_book_failed),
-                    style = MaterialTheme.typography.bodySmall.scaledBy(scale),
-                    color = MaterialTheme.colorScheme.error,
+                    style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp).scaledBy(scale),
+                    color = AppTheme.current.colors.failed,
                 )
             }
             // On a book too narrow for all three on one line, the controls wrap onto more lines.
