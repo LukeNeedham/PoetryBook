@@ -117,7 +117,7 @@ internal fun BookPageContent(
 
     BackHandler(enabled = editing) { stopEditing() }
 
-    Box(modifier = modifier.fillMaxSize().background(AppTheme.current.paper)) {
+    Box(modifier = modifier.fillMaxSize().background(AppTheme.current.colors.paper)) {
         // The status bar and sides are dealt with here, once, so the toolbar sits below the status
         // bar and the pages (which only add what's left, e.g. the keyboard) sit below the toolbar.
         Column(

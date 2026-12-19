@@ -61,7 +61,7 @@ internal fun SearchPageContent(
     onOpenPoem: (SearchPoem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = AppTheme.current
+    val colors = AppTheme.current.colors
 
     val queryState = rememberTextFieldState()
     val query = queryState.text.toString()

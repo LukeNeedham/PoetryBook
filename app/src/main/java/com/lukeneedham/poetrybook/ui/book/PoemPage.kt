@@ -68,7 +68,7 @@ fun PoemPage(
     onBodyChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = AppTheme.current
+    val colors = AppTheme.current.colors
     // The text fields hold their own state while editing; a different poem needs fresh state.
     key(poem.id) {
         val titleState = rememberTextFieldState(poem.title)
@@ -242,7 +242,7 @@ fun PoemPage(
 /** The second toolbar, along the bottom while a poem is being edited: actions on the poem itself. */
 @Composable
 private fun EditToolbar(onDelete: (() -> Unit)?, onMove: (() -> Unit)?) {
-    val colors = AppTheme.current
+    val colors = AppTheme.current.colors
     Column(Modifier.fillMaxWidth()) {
         HorizontalDivider(color = colors.faintInk.copy(alpha = 0.25f))
         Row(

@@ -4,14 +4,14 @@ import com.lukeneedham.common.ui.DebugTheme
 
 /** What the shared library's debug pages are drawn with, so that they match the app. */
 fun AppThemeValues.toDebugTheme() = DebugTheme(
-    background = background,
-    onBackground = textPrimary,
-    surface = sheetHighlight,
-    onSurface = textSecondary,
-    primary = accent,
-    onPrimary = onAccent,
-    outline = border,
-    error = failed,
-    warning = warning,
+    background = colors.background,
+    onBackground = colors.textPrimary,
+    surface = colors.sheetHighlight,
+    onSurface = colors.textSecondary,
+    primary = colors.accent,
+    onPrimary = colors.onAccent,
+    outline = colors.border,
+    error = colors.failed,
+    warning = colors.warning,
     fontFamily = fontFamily,
 )

@@ -24,7 +24,7 @@ fun AppNavigation() {
 
     NavDisplay(
         // Paper behind the screens, so a transition never shows anything else through a gap.
-        modifier = Modifier.background(AppTheme.current.paper),
+        modifier = Modifier.background(AppTheme.current.colors.paper),
         backStack = backStack,
         // Each page has a view model of its own, kept for as long as the page is on the back stack
         entryDecorators = listOf(

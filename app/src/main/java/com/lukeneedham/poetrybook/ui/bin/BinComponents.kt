@@ -48,7 +48,7 @@ import com.lukeneedham.poetrybook.data.BinPoem
 /** A settings subpage with a back button and [title]. */
 @Composable
 internal fun BinScaffold(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
-    Surface(modifier = Modifier.fillMaxSize(), color = AppTheme.current.background) {
+    Surface(modifier = Modifier.fillMaxSize(), color = AppTheme.current.colors.background) {
         Column(
             modifier = Modifier
                 .windowInsetsPadding(WindowInsets.safeDrawing)

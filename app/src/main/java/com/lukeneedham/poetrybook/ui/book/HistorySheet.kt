@@ -104,7 +104,7 @@ private fun VersionSummary(entry: HistoryEntry, current: Boolean) {
         Text(
             text = formatTimestamp(entry.version.createdAt),
             style = TextStyle(fontFamily = AppTheme.current.titleFontFamily, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
-            color = AppTheme.current.accent,
+            color = AppTheme.current.colors.accent,
         )
         if (current) {
             Text(
@@ -115,7 +115,7 @@ private fun VersionSummary(entry: HistoryEntry, current: Boolean) {
         Text(
             text = changeDescription(entry.change),
             style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
-            color = AppTheme.current.textSecondary,
+            color = AppTheme.current.colors.textSecondary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )

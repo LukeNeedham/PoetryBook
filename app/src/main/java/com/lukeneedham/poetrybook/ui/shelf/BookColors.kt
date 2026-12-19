@@ -90,7 +90,7 @@ internal fun ColorPickerSheet(
     onSelect: (Color) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = AppTheme.current
+    val colors = AppTheme.current.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 

@@ -81,7 +81,7 @@ internal fun HistoryPageContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = AppTheme.current
+    val colors = AppTheme.current.colors
     val loaded = versions
     val startIndex = loaded?.indexOfFirst { it.createdAt == createdAt }
 
@@ -132,7 +132,7 @@ private fun HistoryPager(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = AppTheme.current
+    val colors = AppTheme.current.colors
     val pagerState = rememberPagerState(initialPage = startIndex) { versions.size }
     val scope = rememberCoroutineScope()
     var notepadOpen by rememberSaveable { mutableStateOf(false) }
@@ -242,7 +242,7 @@ private fun HistoryPager(
 
 @Composable
 private fun VersionPage(version: PoemVersion, compareTo: Poem?, showChanges: Boolean) {
-    val colors = AppTheme.current
+    val colors = AppTheme.current.colors
     val titleStyle = TextStyle(
         fontFamily = AppTheme.current.poemFontFamily,
         fontWeight = FontWeight.SemiBold,
@@ -327,7 +327,7 @@ private val AddedColor = Color(0xFF4C9A5F)
  */
 @Composable
 private fun DiffBody(diff: VersionDiff, bodyStyle: TextStyle) {
-    val colors = AppTheme.current
+    val colors = AppTheme.current.colors
     val noteStyle = TextStyle(fontFamily = AppTheme.current.poemFontFamily, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp)
     Column(Modifier.fillMaxWidth()) {
         if (diff.addedAtStart > 0) AddedNote(diff.addedAtStart, noteStyle, Modifier.padding(bottom = 4.dp))

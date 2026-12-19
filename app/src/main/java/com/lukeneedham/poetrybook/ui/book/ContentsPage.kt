@@ -34,7 +34,7 @@ fun ContentsPage(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = AppTheme.current
+    val colors = AppTheme.current.colors
     Column(
         modifier = modifier
             .fillMaxSize()

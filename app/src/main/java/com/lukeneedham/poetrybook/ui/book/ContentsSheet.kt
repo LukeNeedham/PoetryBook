@@ -96,7 +96,7 @@ fun ContentsSheet(
         ) {
             Surface(
                 shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
-                color = AppTheme.current.sheet,
+                color = AppTheme.current.colors.sheet,
                 shadowElevation = 12.dp,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -137,7 +137,7 @@ fun ContentsSheet(
                                     .reorderable(reorder, key = poem.id, enabled = index < poems.size - 1)
                                     .then(
                                         if (dragged) {
-                                            Modifier.background(AppTheme.current.sheetHighlight)
+                                            Modifier.background(AppTheme.current.colors.sheetHighlight)
                                         } else {
                                             Modifier
                                         },
@@ -160,9 +160,9 @@ internal fun ContentsRow(
     current: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    textColor: Color = AppTheme.current.textPrimary,
-    currentColor: Color = AppTheme.current.accent,
-    numberColor: Color = AppTheme.current.textSecondary,
+    textColor: Color = AppTheme.current.colors.textPrimary,
+    currentColor: Color = AppTheme.current.colors.accent,
+    numberColor: Color = AppTheme.current.colors.textSecondary,
 ) {
     Row(
         modifier = modifier
@@ -213,7 +213,7 @@ private fun DismissHandle(onDismiss: () -> Unit) {
             Modifier
                 .size(width = 36.dp, height = 4.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(AppTheme.current.textSecondary.copy(alpha = 0.4f)),
+                .background(AppTheme.current.colors.textSecondary.copy(alpha = 0.4f)),
         )
     }
 }

@@ -43,7 +43,7 @@ internal fun BookToolbar(
     onToggleEditing: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = AppTheme.current
+    val colors = AppTheme.current.colors
     Column(modifier = modifier.fillMaxWidth().background(colors.paper)) {
         Row(
             modifier = Modifier

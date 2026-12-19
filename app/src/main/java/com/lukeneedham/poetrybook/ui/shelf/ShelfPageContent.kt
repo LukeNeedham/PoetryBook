@@ -127,7 +127,7 @@ internal fun ShelfPageContent(
     onOpenSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = AppTheme.current
+    val colors = AppTheme.current.colors
     // The id of the book being edited, NewBook for the one being created, or null.
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var failed by rememberSaveable { mutableStateOf(false) }
@@ -280,7 +280,7 @@ private fun DeleteBookDialog(book: Book, onConfirm: () -> Unit, onDismiss: () ->
 
 @Composable
 private fun SortMenu(sort: BookSort, onSortChange: (BookSort) -> Unit) {
-    val colors = AppTheme.current
+    val colors = AppTheme.current.colors
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
@@ -462,13 +462,13 @@ private fun BookCover(book: Book, onClick: () -> Unit, onEdit: () -> Unit) {
 /** The "New book" label on the empty outlined book. The editor keeps showing it, in this style, until a name is typed. */
 @Composable
 private fun newBookLabelStyle(): TextStyle =
-    TextStyle(fontFamily = AppTheme.current.poemFontFamily, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(color = AppTheme.current.faintInk,
+    TextStyle(fontFamily = AppTheme.current.poemFontFamily, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(color = AppTheme.current.colors.faintInk,
         textAlign = TextAlign.Center,
     )
 
 @Composable
 private fun NewBookTile(onClick: () -> Unit) {
-    val colors = AppTheme.current
+    val colors = AppTheme.current.colors
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(
             modifier = Modifier
@@ -517,7 +517,7 @@ private fun BookEditor(
     onConfirm: (name: String, color: Color, onDone: () -> Unit) -> Unit,
     onCancel: () -> Unit,
 ) {
-    val colors = AppTheme.current
+    val colors = AppTheme.current.colors
     // Plain `remember`, not saveable: saved state is kept per shelf item, so a saveable editor
     // would bring back the text of an earlier edit of the same book (and a rename that gives a
     // book an id it once had would do the same). Every edit starts from the book as it is now.
@@ -633,7 +633,7 @@ private fun BookEditor(
                 Text(
                     text = stringResource(R.string.new_book_failed),
                     style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp).scaledBy(scale),
-                    color = AppTheme.current.failed,
+                    color = AppTheme.current.colors.failed,
                 )
             }
             // On a book too narrow for all three on one line, the controls wrap onto more lines.

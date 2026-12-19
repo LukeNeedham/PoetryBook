@@ -56,7 +56,7 @@ internal fun SettingsPageContent(
     modifier: Modifier = Modifier,
     onOpenDebug: (() -> Unit)? = null,
 ) {
-    Surface(modifier = modifier.fillMaxSize(), color = AppTheme.current.background) {
+    Surface(modifier = modifier.fillMaxSize(), color = AppTheme.current.colors.background) {
         Column(
             modifier = Modifier
                 .windowInsetsPadding(WindowInsets.safeDrawing)
@@ -111,7 +111,7 @@ internal fun SettingsPageContent(
             Text(
                 text = stringResource(R.string.import_description),
                 style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
-                color = AppTheme.current.textSecondary,
+                color = AppTheme.current.colors.textSecondary,
                 modifier = Modifier.padding(start = 8.dp, top = 4.dp),
             )
             Button(
@@ -135,9 +135,9 @@ internal fun SettingsPageContent(
                     text = status,
                     style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
                     color = if (importState == ImportState.Failed) {
-                        AppTheme.current.failed
+                        AppTheme.current.colors.failed
                     } else {
-                        AppTheme.current.textSecondary
+                        AppTheme.current.colors.textSecondary
                     },
                     modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 24.dp),
                 )

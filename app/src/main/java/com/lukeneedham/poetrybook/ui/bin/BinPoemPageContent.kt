@@ -53,7 +53,7 @@ internal fun BinPoemPageContent(poem: BinPoem, onBack: () -> Unit, onRestore: ()
         Text(
             text = stringResource(R.string.bin_poem_from, poem.bookName) + " · " + formatTimestamp(poem.deletedAt),
             style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
-            color = AppTheme.current.textSecondary,
+            color = AppTheme.current.colors.textSecondary,
             modifier = Modifier.padding(start = 8.dp, top = 8.dp),
         )
         Button(

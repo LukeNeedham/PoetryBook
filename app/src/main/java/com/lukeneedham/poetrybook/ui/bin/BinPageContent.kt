@@ -58,7 +58,7 @@ internal fun BinPageContent(
         Text(
             text = stringResource(R.string.bin_description),
             style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
-            color = AppTheme.current.textSecondary,
+            color = AppTheme.current.colors.textSecondary,
             modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
         )
         if (books.isEmpty() && poems.isEmpty()) {
@@ -114,7 +114,7 @@ private fun BinRow(title: String, subtitle: String, onClick: () -> Unit) {
         Text(
             text = subtitle,
             style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp),
-            color = AppTheme.current.textSecondary,
+            color = AppTheme.current.colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
