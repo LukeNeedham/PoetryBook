@@ -47,7 +47,7 @@ fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable ()
     }
     val paper = if (darkTheme) DarkPaper else LightPaper
     val values = AppThemeValues(
-        colors = AppColors(
+        colors = AppThemeValues.Colors(
             background = colorScheme.background,
             textPrimary = colorScheme.onSurface,
             textSecondary = colorScheme.onSurfaceVariant,
@@ -63,7 +63,7 @@ fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable ()
             faintInk = paper.faintInk,
             paperAccent = paper.accent,
         ),
-        typefaces = AppTypefaces(body = FontFamily.Default, title = FontFamily.Serif, poem = FontFamily.Serif),
+        typefaces = AppThemeValues.Typefaces(body = FontFamily.Default, title = FontFamily.Serif, poem = FontFamily.Serif),
     )
     // The Material components (Surface, Button, Switch, ...) read their defaults from here.
     @Suppress("NoMaterialTheme")
