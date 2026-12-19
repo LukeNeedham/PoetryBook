@@ -102,7 +102,7 @@ internal fun ColorPickerSheet(
         Column(Modifier.navigationBarsPadding()) {
             Text(
                 text = stringResource(R.string.book_colour),
-                style = TextStyle(fontFamily = AppTheme.current.titleFontFamily, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(fontWeight = FontWeight.SemiBold),
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(fontWeight = FontWeight.SemiBold),
                 color = colors.ink,
                 modifier = Modifier.padding(horizontal = 24.dp),
             )

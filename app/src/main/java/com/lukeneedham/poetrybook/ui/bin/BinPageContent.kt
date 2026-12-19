@@ -57,14 +57,14 @@ internal fun BinPageContent(
     BinScaffold(title = stringResource(R.string.bin), onBack = onBack) {
         Text(
             text = stringResource(R.string.bin_description),
-            style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
+            style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
             color = AppTheme.current.colors.textSecondary,
             modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
         )
         if (books.isEmpty() && poems.isEmpty()) {
             Text(
                 text = stringResource(R.string.bin_empty),
-                style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp),
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp),
                 modifier = Modifier.padding(start = 8.dp, top = 24.dp),
             )
         }
@@ -97,7 +97,7 @@ internal fun BinPageContent(
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        style = TextStyle(fontFamily = AppTheme.current.titleFontFamily, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
+        style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
         modifier = Modifier.padding(start = 8.dp, top = 24.dp, bottom = 4.dp),
     )
 }
@@ -110,10 +110,10 @@ private fun BinRow(title: String, subtitle: String, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 12.dp),
     ) {
-        Text(text = title, style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text = title, style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
             text = subtitle,
-            style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp),
+            style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp),
             color = AppTheme.current.colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

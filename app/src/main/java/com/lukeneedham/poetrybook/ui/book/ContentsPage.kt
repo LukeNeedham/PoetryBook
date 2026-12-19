@@ -45,7 +45,7 @@ fun ContentsPage(
         Text(
             text = stringResource(R.string.contents),
             style = TextStyle(
-                fontFamily = AppTheme.current.poemFontFamily,
+                fontFamily = AppTheme.current.typefaces.poem,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 24.sp,
                 lineHeight = 30.sp,

@@ -69,7 +69,7 @@ internal fun SearchPageContent(
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    val searchStyle = TextStyle(fontFamily = AppTheme.current.poemFontFamily, fontSize = 18.sp, color = colors.ink)
+    val searchStyle = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 18.sp, color = colors.ink)
 
     Column(
         modifier = modifier
@@ -122,7 +122,7 @@ internal fun SearchPageContent(
         if (results != null && results.isEmpty()) {
             Text(
                 text = stringResource(R.string.search_no_results),
-                style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp).copy(fontStyle = FontStyle.Italic),
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp).copy(fontStyle = FontStyle.Italic),
                 color = colors.faintInk,
                 modifier = Modifier.padding(24.dp),
             )
@@ -138,7 +138,7 @@ internal fun SearchPageContent(
                 ) {
                     Text(
                         text = poem.title.ifBlank { stringResource(R.string.untitled) },
-                        style = TextStyle(fontFamily = AppTheme.current.poemFontFamily, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(fontStyle = if (poem.title.isBlank()) FontStyle.Italic else FontStyle.Normal,
+                        style = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(fontStyle = if (poem.title.isBlank()) FontStyle.Italic else FontStyle.Normal,
                         ),
                         color = if (poem.title.isBlank()) colors.faintInk else colors.ink,
                         modifier = Modifier.weight(1f).padding(end = 12.dp),

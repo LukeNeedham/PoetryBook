@@ -64,7 +64,7 @@ internal fun BinScaffold(title: String, onBack: () -> Unit, content: @Composable
                 }
                 Text(
                     text = title,
-                    style = TextStyle(fontFamily = AppTheme.current.titleFontFamily, fontSize = 28.sp, lineHeight = 36.sp),
+                    style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 28.sp, lineHeight = 36.sp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 48.dp),

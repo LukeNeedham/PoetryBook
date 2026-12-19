@@ -105,7 +105,7 @@ internal fun HistoryPageContent(
             HorizontalDivider(color = colors.faintInk.copy(alpha = 0.25f))
             Text(
                 text = stringResource(R.string.version_not_found),
-                style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp),
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp),
                 color = colors.faintInk,
                 modifier = Modifier.padding(24.dp),
             )
@@ -160,7 +160,7 @@ private fun HistoryPager(
                 if (shown != null) {
                     Text(
                         text = formatTimestamp(shown.createdAt),
-                        style = TextStyle(fontFamily = AppTheme.current.titleFontFamily, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp),
+                        style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp),
                         color = colors.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -171,7 +171,7 @@ private fun HistoryPager(
                         } else {
                             stringResource(R.string.history_position, versions.size - pagerState.currentPage, versions.size)
                         },
-                        style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.5.sp),
+                        style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.5.sp),
                         color = colors.faintInk,
                         maxLines = 1,
                     )
@@ -244,14 +244,14 @@ private fun HistoryPager(
 private fun VersionPage(version: PoemVersion, compareTo: Poem?, showChanges: Boolean) {
     val colors = AppTheme.current.colors
     val titleStyle = TextStyle(
-        fontFamily = AppTheme.current.poemFontFamily,
+        fontFamily = AppTheme.current.typefaces.poem,
         fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 30.sp,
         textAlign = TextAlign.Center,
         color = colors.ink,
     )
-    val bodyStyle = TextStyle(fontFamily = AppTheme.current.poemFontFamily, fontSize = 19.sp, lineHeight = 30.sp, color = colors.ink)
+    val bodyStyle = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 19.sp, lineHeight = 30.sp, color = colors.ink)
 
     // How this version differs from the current poem. Unknown if the current poem isn't at hand.
     val titleDiff = remember(version, compareTo) { compareTo?.let { differingRanges(version.title, it.title) }.orEmpty() }
@@ -268,7 +268,7 @@ private fun VersionPage(version: PoemVersion, compareTo: Poem?, showChanges: Boo
         ) {
             Text(
                 text = stringResource(R.string.history_read_only),
-                style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp).copy(fontStyle = FontStyle.Italic),
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp).copy(fontStyle = FontStyle.Italic),
                 color = colors.faintInk,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
             )
@@ -281,7 +281,7 @@ private fun VersionPage(version: PoemVersion, compareTo: Poem?, showChanges: Boo
             if (comparison != null) {
                 Text(
                     text = stringResource(comparison),
-                    style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp).copy(fontStyle = FontStyle.Italic),
+                    style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp).copy(fontStyle = FontStyle.Italic),
                     color = colors.faintInk,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 )
@@ -328,7 +328,7 @@ private val AddedColor = Color(0xFF4C9A5F)
 @Composable
 private fun DiffBody(diff: VersionDiff, bodyStyle: TextStyle) {
     val colors = AppTheme.current.colors
-    val noteStyle = TextStyle(fontFamily = AppTheme.current.poemFontFamily, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp)
+    val noteStyle = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp)
     Column(Modifier.fillMaxWidth()) {
         if (diff.addedAtStart > 0) AddedNote(diff.addedAtStart, noteStyle, Modifier.padding(bottom = 4.dp))
         diff.stanzas.forEachIndexed { stanzaIndex, stanza ->

@@ -86,7 +86,7 @@ fun PoemPage(
         var readingLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
 
         val titleStyle = TextStyle(
-            fontFamily = AppTheme.current.poemFontFamily,
+            fontFamily = AppTheme.current.typefaces.poem,
             fontWeight = FontWeight.SemiBold,
             fontSize = 24.sp,
             lineHeight = 30.sp,
@@ -94,7 +94,7 @@ fun PoemPage(
             color = colors.ink,
         )
         val bodyStyle = TextStyle(
-            fontFamily = AppTheme.current.poemFontFamily,
+            fontFamily = AppTheme.current.typefaces.poem,
             fontSize = 19.sp,
             lineHeight = 30.sp,
             color = colors.ink,
@@ -228,7 +228,7 @@ fun PoemPage(
             } else {
                 Text(
                     text = pageNumber.toString(),
-                    style = TextStyle(fontFamily = AppTheme.current.poemFontFamily, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp),
+                    style = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp),
                     color = colors.faintInk,
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)

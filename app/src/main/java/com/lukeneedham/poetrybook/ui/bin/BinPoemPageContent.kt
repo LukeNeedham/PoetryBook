@@ -52,7 +52,7 @@ internal fun BinPoemPageContent(poem: BinPoem, onBack: () -> Unit, onRestore: ()
     BinScaffold(title = poem.title.ifBlank { stringResource(R.string.untitled) }, onBack = onBack) {
         Text(
             text = stringResource(R.string.bin_poem_from, poem.bookName) + " · " + formatTimestamp(poem.deletedAt),
-            style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
+            style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
             color = AppTheme.current.colors.textSecondary,
             modifier = Modifier.padding(start = 8.dp, top = 8.dp),
         )
@@ -68,7 +68,7 @@ internal fun BinPoemPageContent(poem: BinPoem, onBack: () -> Unit, onRestore: ()
         SelectionContainer {
             Text(
                 text = poem.body.ifBlank { stringResource(R.string.empty_poem_hint) },
-                style = TextStyle(fontFamily = AppTheme.current.poemFontFamily, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp),
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp),
                 modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 24.dp, bottom = 24.dp),
             )
         }

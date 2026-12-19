@@ -111,7 +111,7 @@ fun ContentsSheet(
                     ) {
                         Text(
                             text = stringResource(R.string.contents),
-                            style = TextStyle(fontFamily = AppTheme.current.titleFontFamily, fontSize = 22.sp, lineHeight = 28.sp),
+                            style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 22.sp, lineHeight = 28.sp),
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable(onClick = onSelectContentsPage)
@@ -173,7 +173,7 @@ internal fun ContentsRow(
     ) {
         Text(
             text = poem.title.ifBlank { stringResource(R.string.untitled) },
-            style = TextStyle(fontFamily = AppTheme.current.poemFontFamily, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp).copy(fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
+            style = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp).copy(fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
                 fontStyle = if (poem.title.isBlank()) FontStyle.Italic else FontStyle.Normal,
             ),
             color = if (current) currentColor else textColor,
@@ -183,7 +183,7 @@ internal fun ContentsRow(
         )
         Text(
             text = number.toString(),
-            style = TextStyle(fontFamily = AppTheme.current.poemFontFamily, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
+            style = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
             color = numberColor,
             modifier = Modifier.padding(start = 16.dp),
         )

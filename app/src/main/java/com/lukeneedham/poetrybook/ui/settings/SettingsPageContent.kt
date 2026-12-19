@@ -77,13 +77,13 @@ internal fun SettingsPageContent(
                 }
                 Text(
                     text = stringResource(R.string.settings),
-                    style = TextStyle(fontFamily = AppTheme.current.titleFontFamily, fontSize = 28.sp, lineHeight = 36.sp),
+                    style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 28.sp, lineHeight = 36.sp),
                 )
             }
 
             Text(
                 text = stringResource(R.string.bin),
-                style = TextStyle(fontFamily = AppTheme.current.titleFontFamily, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onOpenBin)
@@ -94,7 +94,7 @@ internal fun SettingsPageContent(
             if (onOpenDebug != null) {
                 Text(
                     text = stringResource(R.string.debug),
-                    style = TextStyle(fontFamily = AppTheme.current.titleFontFamily, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
+                    style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(onClick = onOpenDebug)
@@ -105,12 +105,12 @@ internal fun SettingsPageContent(
 
             Text(
                 text = stringResource(R.string.import_title),
-                style = TextStyle(fontFamily = AppTheme.current.titleFontFamily, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
                 modifier = Modifier.padding(start = 8.dp, top = 24.dp),
             )
             Text(
                 text = stringResource(R.string.import_description),
-                style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
                 color = AppTheme.current.colors.textSecondary,
                 modifier = Modifier.padding(start = 8.dp, top = 4.dp),
             )
@@ -133,7 +133,7 @@ internal fun SettingsPageContent(
             if (status != null) {
                 Text(
                     text = status,
-                    style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
+                    style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
                     color = if (importState == ImportState.Failed) {
                         AppTheme.current.colors.failed
                     } else {

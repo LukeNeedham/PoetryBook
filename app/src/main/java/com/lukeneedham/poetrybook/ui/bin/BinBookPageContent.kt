@@ -59,7 +59,7 @@ internal fun BinBookPageContent(
         Text(
             text = pluralStringResource(R.plurals.poem_count, book.poemCount, book.poemCount) +
                 " · " + formatTimestamp(book.deletedAt),
-            style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
+            style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
             color = AppTheme.current.colors.textSecondary,
             modifier = Modifier.padding(start = 8.dp, top = 8.dp),
         )
@@ -75,7 +75,7 @@ internal fun BinBookPageContent(
         titles.forEach { title ->
             Text(
                 text = title.ifBlank { stringResource(R.string.untitled) },
-                style = TextStyle(fontFamily = AppTheme.current.poemFontFamily, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp).copy(fontStyle = if (title.isBlank()) FontStyle.Italic else FontStyle.Normal,
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp).copy(fontStyle = if (title.isBlank()) FontStyle.Italic else FontStyle.Normal,
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

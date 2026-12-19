@@ -64,7 +64,7 @@ fun NotepadSheet(
         ) {
             Text(
                 text = stringResource(R.string.notepad),
-                style = TextStyle(fontFamily = AppTheme.current.titleFontFamily, fontSize = 22.sp, lineHeight = 28.sp),
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 22.sp, lineHeight = 28.sp),
             )
             // Bring up the keyboard only once the sheet is fully open, not while it slides in.
             NotepadField(onSaveNotes, poemId, notes, focusWhen = { sheetState.currentValue == SheetValue.Expanded })
@@ -102,7 +102,7 @@ private fun NotepadField(
     }
 
     val style = TextStyle(
-        fontFamily = AppTheme.current.poemFontFamily,
+        fontFamily = AppTheme.current.typefaces.poem,
         fontSize = 17.sp,
         lineHeight = 26.sp,
         color = AppTheme.current.colors.textPrimary,

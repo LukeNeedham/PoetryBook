@@ -63,9 +63,7 @@ fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable ()
             faintInk = paper.faintInk,
             paperAccent = paper.accent,
         ),
-        fontFamily = FontFamily.Default,
-        titleFontFamily = FontFamily.Serif,
-        poemFontFamily = FontFamily.Serif,
+        typefaces = AppTypefaces(body = FontFamily.Default, title = FontFamily.Serif, poem = FontFamily.Serif),
     )
     // The Material components (Surface, Button, Switch, ...) read their defaults from here.
     @Suppress("NoMaterialTheme")

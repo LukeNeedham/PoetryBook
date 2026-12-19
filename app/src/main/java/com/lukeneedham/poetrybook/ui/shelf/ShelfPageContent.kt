@@ -161,7 +161,7 @@ internal fun ShelfPageContent(
         ) {
             Text(
                 text = stringResource(R.string.bookshelf),
-                style = TextStyle(fontFamily = AppTheme.current.titleFontFamily, fontSize = 28.sp, lineHeight = 36.sp),
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 28.sp, lineHeight = 36.sp),
                 color = colors.ink,
                 modifier = Modifier.weight(1f),
             )
@@ -324,7 +324,7 @@ private val CoverShape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp, t
 /** The name on a cover. Shown by [BookCover] and edited by [BookEditor], so the two look the same. */
 @Composable
 private fun coverTitleStyle(): TextStyle =
-    TextStyle(fontFamily = AppTheme.current.poemFontFamily, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(fontWeight = FontWeight.SemiBold,
+    TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(fontWeight = FontWeight.SemiBold,
         color = CoverTextColor,
         textAlign = TextAlign.Center,
     )
@@ -428,7 +428,7 @@ internal fun BookCoverFace(book: Book, modifier: Modifier = Modifier, showCount:
                 .then(padding),
         )
         if (showCount) {
-            val countStyle = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp)
+            val countStyle = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp)
             Text(
                 text = pluralStringResource(R.plurals.poem_count, book.poemCount, book.poemCount),
                 style = countStyle.scaledBy(scale),
@@ -462,7 +462,7 @@ private fun BookCover(book: Book, onClick: () -> Unit, onEdit: () -> Unit) {
 /** The "New book" label on the empty outlined book. The editor keeps showing it, in this style, until a name is typed. */
 @Composable
 private fun newBookLabelStyle(): TextStyle =
-    TextStyle(fontFamily = AppTheme.current.poemFontFamily, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(color = AppTheme.current.colors.faintInk,
+    TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(color = AppTheme.current.colors.faintInk,
         textAlign = TextAlign.Center,
     )
 
@@ -632,7 +632,7 @@ private fun BookEditor(
             if (failed) {
                 Text(
                     text = stringResource(R.string.new_book_failed),
-                    style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp).scaledBy(scale),
+                    style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp).scaledBy(scale),
                     color = AppTheme.current.colors.failed,
                 )
             }
