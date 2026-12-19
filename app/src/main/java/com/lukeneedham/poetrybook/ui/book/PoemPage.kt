@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,9 +49,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.unit.sp
 import com.lukeneedham.poetrybook.R
 import com.lukeneedham.poetrybook.data.Poem
-import com.lukeneedham.poetrybook.ui.theme.PoemFont
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
-import com.lukeneedham.poetrybook.ui.theme.paperColors
 
 /**
  * One page of the book: a poem with its title centred at the top. The book's toolbar sits above
@@ -71,7 +68,7 @@ fun PoemPage(
     onBodyChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = paperColors()
+    val colors = AppTheme.current
     // The text fields hold their own state while editing; a different poem needs fresh state.
     key(poem.id) {
         val titleState = rememberTextFieldState(poem.title)
@@ -89,7 +86,7 @@ fun PoemPage(
         var readingLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
 
         val titleStyle = TextStyle(
-            fontFamily = PoemFont,
+            fontFamily = AppTheme.current.poemFontFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = 24.sp,
             lineHeight = 30.sp,
@@ -97,7 +94,7 @@ fun PoemPage(
             color = colors.ink,
         )
         val bodyStyle = TextStyle(
-            fontFamily = PoemFont,
+            fontFamily = AppTheme.current.poemFontFamily,
             fontSize = 19.sp,
             lineHeight = 30.sp,
             color = colors.ink,
@@ -120,7 +117,7 @@ fun PoemPage(
                         state = titleState,
                         textStyle = titleStyle,
                         // Long titles wrap rather than scroll, and Enter starts a new line.
-                        cursorBrush = SolidColor(colors.accent),
+                        cursorBrush = SolidColor(colors.paperAccent),
                         decorator = { inner ->
                             Box(contentAlignment = Alignment.Center) {
                                 if (titleState.text.isEmpty()) {
@@ -190,7 +187,7 @@ fun PoemPage(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         textStyle = bodyStyle,
                         scrollState = bodyScroll,
-                        cursorBrush = SolidColor(colors.accent),
+                        cursorBrush = SolidColor(colors.paperAccent),
                         decorator = { inner ->
                             Box {
                                 if (bodyState.text.isEmpty()) {
@@ -231,7 +228,7 @@ fun PoemPage(
             } else {
                 Text(
                     text = pageNumber.toString(),
-                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = PoemFont),
+                    style = TextStyle(fontFamily = AppTheme.current.poemFontFamily, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp),
                     color = colors.faintInk,
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
@@ -245,7 +242,7 @@ fun PoemPage(
 /** The second toolbar, along the bottom while a poem is being edited: actions on the poem itself. */
 @Composable
 private fun EditToolbar(onDelete: (() -> Unit)?, onMove: (() -> Unit)?) {
-    val colors = paperColors()
+    val colors = AppTheme.current
     Column(Modifier.fillMaxWidth()) {
         HorizontalDivider(color = colors.faintInk.copy(alpha = 0.25f))
         Row(
@@ -258,7 +255,7 @@ private fun EditToolbar(onDelete: (() -> Unit)?, onMove: (() -> Unit)?) {
                     Icon(
                         painter = painterResource(R.drawable.ic_trash),
                         contentDescription = stringResource(R.string.delete_poem),
-                        tint = colors.accent,
+                        tint = colors.paperAccent,
                     )
                 }
             }
@@ -267,7 +264,7 @@ private fun EditToolbar(onDelete: (() -> Unit)?, onMove: (() -> Unit)?) {
                     Icon(
                         painter = painterResource(R.drawable.ic_move),
                         contentDescription = stringResource(R.string.move_poem),
-                        tint = colors.accent,
+                        tint = colors.paperAccent,
                     )
                 }
             }
@@ -277,7 +274,7 @@ private fun EditToolbar(onDelete: (() -> Unit)?, onMove: (() -> Unit)?) {
 
 @Preview(showBackground = true, heightDp = 640)
 @Composable
-private fun PoemPagePreview() {
+private fun Preview() {
     AppTheme {
         PoemPage(
             poem = Poem("1", "Evening", "The light goes out\nof the afternoon,\nslowly, like a breath."),

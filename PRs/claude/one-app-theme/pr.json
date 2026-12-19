@@ -1,0 +1,12 @@
+{
+  "type": "llm",
+  "session": "https://claude.ai/code/session_011Hqj26ZWrZcvsUjVjAnRLE",
+  "description": "Follows the Theme convention: one `AppThemeValues` (colours named for their use, plus the typefaces) behind one `LocalAppTheme`, read as `AppTheme.current`. No `MaterialTheme` reads remain in the app: the Material type scale is replaced by an inline `TextStyle` in each composable (same sizes, line heights, weights and spacing), and the book-page colours (`paperColors()`) and typefaces (`TitleFont`, `PoemFont`, `BodyFont`) moved into the theme. `AppTheme` still builds the dynamic/light/dark colours as before, and wraps its content in one `@Suppress(\"NoMaterialTheme\")` Material theme so Material components look the same. `toDebugTheme()` maps the theme to the library's `DebugTheme`, and `Root` passes it to `ProvideDebugSettings`. Also renames `PoemPagePreview` to `Preview`. The look is meant to be unchanged.",
+  "testing": [
+    "Open the shelf, a book and a poem in light mode: colours, fonts and text sizes look as before.",
+    "Switch the phone to dark mode and repeat: the pages stay dark paper with light ink.",
+    "Open the contents, history and notepad sheets of a book: titles, numbers and the highlighted row look as before.",
+    "Open Settings and the Bin pages: headings, descriptions and the error text look as before.",
+    "In Settings open Debug: the debug pages match the app's colours."
+  ]
+}

@@ -1,6 +1,7 @@
 package com.lukeneedham.poetrybook.ui.book
 
 import androidx.compose.foundation.layout.Box
+import com.lukeneedham.poetrybook.ui.theme.AppTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -33,7 +33,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lukeneedham.poetrybook.R
-import com.lukeneedham.poetrybook.ui.theme.PoemFont
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -65,7 +64,7 @@ fun NotepadSheet(
         ) {
             Text(
                 text = stringResource(R.string.notepad),
-                style = MaterialTheme.typography.titleLarge,
+                style = TextStyle(fontFamily = AppTheme.current.titleFontFamily, fontSize = 22.sp, lineHeight = 28.sp),
             )
             // Bring up the keyboard only once the sheet is fully open, not while it slides in.
             NotepadField(onSaveNotes, poemId, notes, focusWhen = { sheetState.currentValue == SheetValue.Expanded })
@@ -103,21 +102,21 @@ private fun NotepadField(
     }
 
     val style = TextStyle(
-        fontFamily = PoemFont,
+        fontFamily = AppTheme.current.poemFontFamily,
         fontSize = 17.sp,
         lineHeight = 26.sp,
-        color = MaterialTheme.colorScheme.onSurface,
+        color = AppTheme.current.textPrimary,
     )
     BasicTextField(
         state = state,
         textStyle = style,
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        cursorBrush = SolidColor(AppTheme.current.accent),
         decorator = { inner ->
             Box {
                 if (state.text.isEmpty()) {
                     Text(
                         text = stringResource(R.string.notepad_hint),
-                        style = style.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                        style = style.copy(color = AppTheme.current.textSecondary),
                         // One line, so the field is the same height empty as with a first line typed.
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

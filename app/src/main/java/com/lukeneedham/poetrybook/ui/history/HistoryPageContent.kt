@@ -25,7 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,8 +64,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
 import com.lukeneedham.poetrybook.data.PoemVersion
 import com.lukeneedham.poetrybook.ui.book.formatTimestamp
-import com.lukeneedham.poetrybook.ui.theme.PoemFont
-import com.lukeneedham.poetrybook.ui.theme.paperColors
 
 /** [versions] is null while they are still being read. [currentPoem] is what the versions are compared with. */
 @Composable
@@ -84,7 +81,7 @@ internal fun HistoryPageContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = paperColors()
+    val colors = AppTheme.current
     val loaded = versions
     val startIndex = loaded?.indexOfFirst { it.createdAt == createdAt }
 
@@ -101,14 +98,14 @@ internal fun HistoryPageContent(
                     Icon(
                         painter = painterResource(R.drawable.ic_chevron_left),
                         contentDescription = stringResource(R.string.back),
-                        tint = colors.accent,
+                        tint = colors.paperAccent,
                     )
                 }
             }
             HorizontalDivider(color = colors.faintInk.copy(alpha = 0.25f))
             Text(
                 text = stringResource(R.string.version_not_found),
-                style = MaterialTheme.typography.bodyLarge,
+                style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp),
                 color = colors.faintInk,
                 modifier = Modifier.padding(24.dp),
             )
@@ -135,7 +132,7 @@ private fun HistoryPager(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = paperColors()
+    val colors = AppTheme.current
     val pagerState = rememberPagerState(initialPage = startIndex) { versions.size }
     val scope = rememberCoroutineScope()
     var notepadOpen by rememberSaveable { mutableStateOf(false) }
@@ -156,14 +153,14 @@ private fun HistoryPager(
                 Icon(
                     painter = painterResource(R.drawable.ic_chevron_left),
                     contentDescription = stringResource(R.string.back),
-                    tint = colors.accent,
+                    tint = colors.paperAccent,
                 )
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (shown != null) {
                     Text(
                         text = formatTimestamp(shown.createdAt),
-                        style = MaterialTheme.typography.titleSmall,
+                        style = TextStyle(fontFamily = AppTheme.current.titleFontFamily, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp),
                         color = colors.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -174,7 +171,7 @@ private fun HistoryPager(
                         } else {
                             stringResource(R.string.history_position, versions.size - pagerState.currentPage, versions.size)
                         },
-                        style = MaterialTheme.typography.labelSmall,
+                        style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.5.sp),
                         color = colors.faintInk,
                         maxLines = 1,
                     )
@@ -184,7 +181,7 @@ private fun HistoryPager(
                 Icon(
                     painter = painterResource(R.drawable.ic_history),
                     contentDescription = stringResource(R.string.history),
-                    tint = colors.accent,
+                    tint = colors.paperAccent,
                 )
             }
             if (currentPoem != null) {
@@ -195,7 +192,7 @@ private fun HistoryPager(
                         contentDescription = stringResource(
                             if (showing) R.string.history_hide_changes else R.string.history_show_changes,
                         ),
-                        tint = colors.accent.copy(alpha = if (showing) 1f else 0.45f),
+                        tint = colors.paperAccent.copy(alpha = if (showing) 1f else 0.45f),
                     )
                 }
             }
@@ -203,7 +200,7 @@ private fun HistoryPager(
                 Icon(
                     painter = painterResource(R.drawable.ic_notepad),
                     contentDescription = stringResource(R.string.notepad),
-                    tint = colors.accent,
+                    tint = colors.paperAccent,
                 )
             }
         }
@@ -245,16 +242,16 @@ private fun HistoryPager(
 
 @Composable
 private fun VersionPage(version: PoemVersion, compareTo: Poem?, showChanges: Boolean) {
-    val colors = paperColors()
+    val colors = AppTheme.current
     val titleStyle = TextStyle(
-        fontFamily = PoemFont,
+        fontFamily = AppTheme.current.poemFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 30.sp,
         textAlign = TextAlign.Center,
         color = colors.ink,
     )
-    val bodyStyle = TextStyle(fontFamily = PoemFont, fontSize = 19.sp, lineHeight = 30.sp, color = colors.ink)
+    val bodyStyle = TextStyle(fontFamily = AppTheme.current.poemFontFamily, fontSize = 19.sp, lineHeight = 30.sp, color = colors.ink)
 
     // How this version differs from the current poem. Unknown if the current poem isn't at hand.
     val titleDiff = remember(version, compareTo) { compareTo?.let { differingRanges(version.title, it.title) }.orEmpty() }
@@ -271,7 +268,7 @@ private fun VersionPage(version: PoemVersion, compareTo: Poem?, showChanges: Boo
         ) {
             Text(
                 text = stringResource(R.string.history_read_only),
-                style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
+                style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp).copy(fontStyle = FontStyle.Italic),
                 color = colors.faintInk,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
             )
@@ -284,7 +281,7 @@ private fun VersionPage(version: PoemVersion, compareTo: Poem?, showChanges: Boo
             if (comparison != null) {
                 Text(
                     text = stringResource(comparison),
-                    style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
+                    style = TextStyle(fontFamily = AppTheme.current.fontFamily, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp).copy(fontStyle = FontStyle.Italic),
                     color = colors.faintInk,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 )
@@ -330,8 +327,8 @@ private val AddedColor = Color(0xFF4C9A5F)
  */
 @Composable
 private fun DiffBody(diff: VersionDiff, bodyStyle: TextStyle) {
-    val colors = paperColors()
-    val noteStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = PoemFont)
+    val colors = AppTheme.current
+    val noteStyle = TextStyle(fontFamily = AppTheme.current.poemFontFamily, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp)
     Column(Modifier.fillMaxWidth()) {
         if (diff.addedAtStart > 0) AddedNote(diff.addedAtStart, noteStyle, Modifier.padding(bottom = 4.dp))
         diff.stanzas.forEachIndexed { stanzaIndex, stanza ->

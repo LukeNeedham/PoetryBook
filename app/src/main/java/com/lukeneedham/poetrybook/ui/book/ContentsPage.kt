@@ -1,6 +1,7 @@
 package com.lukeneedham.poetrybook.ui.book
 
 import androidx.compose.foundation.background
+import com.lukeneedham.poetrybook.ui.theme.AppTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -23,8 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lukeneedham.poetrybook.R
 import com.lukeneedham.poetrybook.data.Poem
-import com.lukeneedham.poetrybook.ui.theme.PoemFont
-import com.lukeneedham.poetrybook.ui.theme.paperColors
 
 /**
  * The first page of every book: a generated page listing every poem, like the contents sheet.
@@ -36,7 +34,7 @@ fun ContentsPage(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = paperColors()
+    val colors = AppTheme.current
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -47,7 +45,7 @@ fun ContentsPage(
         Text(
             text = stringResource(R.string.contents),
             style = TextStyle(
-                fontFamily = PoemFont,
+                fontFamily = AppTheme.current.poemFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 24.sp,
                 lineHeight = 30.sp,
@@ -65,7 +63,7 @@ fun ContentsPage(
                     current = false,
                     onClick = { onSelect(index) },
                     textColor = colors.ink,
-                    currentColor = colors.accent,
+                    currentColor = colors.paperAccent,
                     numberColor = colors.faintInk,
                 )
             }
