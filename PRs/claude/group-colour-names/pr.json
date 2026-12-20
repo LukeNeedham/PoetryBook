@@ -1,0 +1,11 @@
+{
+  "type": "llm",
+  "session": "https://claude.ai/code/session_011Hqj234TYYkr7pnEE7WPzK",
+  "description": "Groups the colours of the app theme that belong together, as the Theme convention of ci-workflows asks (`docs/app-conventions.md`, *Theme*, see ci-workflows PR #118): as soon as two colours share a name prefix or are used for the same component, they are a nested group. Only names and nesting change, no value does.\n\n- `textPrimary` and `textSecondary` are `text.primary` and `text.secondary`; `accent` and `onAccent` are `accent.background` and `accent.text`; `failed` and `warning` are `status.failed` and `status.warning`; `sheet` and `sheetHighlight` are `sheet.background` and `sheet.highlight`; the poem page's `paper`, `ink`, `faintInk` and `paperAccent` are `paper.background`, `paper.text`, `paper.faintText` and `paper.accent`. `background` and `border` stay flat.\n- The groups are nested classes of `AppThemeValues.Colors` (`Text`, `Accent`, `Status`, `Sheet`, `Paper`). `AppTheme` builds them from the system's dynamic colour scheme and the paper colours, as before.\n\nThe look should not change. The Kotlin was not compiled here, so the build on CI is the test.",
+  "testing": [
+    "Open the shelf, a book and a poem on Android 12 or later and check that the page, the text, the sheets and the paper colours look as before, in light and in dark.",
+    "Open a bottom sheet and check its background and the highlighted row.",
+    "Trigger an error or a warning state and check that their colours are unchanged.",
+    "Open the debug pages and check that their colours still match the app."
+  ]
+}

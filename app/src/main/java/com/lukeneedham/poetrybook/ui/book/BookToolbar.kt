@@ -44,7 +44,7 @@ internal fun BookToolbar(
     modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.current.colors
-    Column(modifier = modifier.fillMaxWidth().background(colors.paper)) {
+    Column(modifier = modifier.fillMaxWidth().background(colors.paper.background)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -56,14 +56,14 @@ internal fun BookToolbar(
                 Icon(
                     painter = painterResource(R.drawable.ic_shelf),
                     contentDescription = stringResource(R.string.bookshelf),
-                    tint = colors.paperAccent,
+                    tint = colors.paper.accent,
                 )
             }
             IconButton(onClick = onOpenContents) {
                 Icon(
                     painter = painterResource(R.drawable.ic_ribbon),
                     contentDescription = stringResource(R.string.contents),
-                    tint = colors.paperAccent,
+                    tint = colors.paper.accent,
                 )
             }
             Box(Modifier.weight(1f))
@@ -71,21 +71,21 @@ internal fun BookToolbar(
                 Icon(
                     painter = painterResource(R.drawable.ic_share),
                     contentDescription = stringResource(R.string.share),
-                    tint = colors.paperAccent.copy(alpha = if (canShare) 1f else 0.35f),
+                    tint = colors.paper.accent.copy(alpha = if (canShare) 1f else 0.35f),
                 )
             }
             IconButton(onClick = onOpenHistory, enabled = hasPoem) {
                 Icon(
                     painter = painterResource(R.drawable.ic_history),
                     contentDescription = stringResource(R.string.history),
-                    tint = colors.paperAccent.copy(alpha = if (hasPoem) 1f else 0.35f),
+                    tint = colors.paper.accent.copy(alpha = if (hasPoem) 1f else 0.35f),
                 )
             }
             IconButton(onClick = onOpenNotepad, enabled = hasPoem) {
                 Icon(
                     painter = painterResource(R.drawable.ic_notepad),
                     contentDescription = stringResource(R.string.notepad),
-                    tint = colors.paperAccent.copy(alpha = if (hasPoem) 1f else 0.35f),
+                    tint = colors.paper.accent.copy(alpha = if (hasPoem) 1f else 0.35f),
                 )
             }
             // The contents page has no poem to edit.
@@ -93,10 +93,10 @@ internal fun BookToolbar(
                 Icon(
                     painter = painterResource(if (editing) R.drawable.ic_check else R.drawable.ic_pencil),
                     contentDescription = stringResource(if (editing) R.string.done else R.string.edit),
-                    tint = colors.paperAccent.copy(alpha = if (editing || canEdit) 1f else 0.35f),
+                    tint = colors.paper.accent.copy(alpha = if (editing || canEdit) 1f else 0.35f),
                 )
             }
         }
-        HorizontalDivider(color = colors.faintInk.copy(alpha = 0.25f))
+        HorizontalDivider(color = colors.paper.faintText.copy(alpha = 0.25f))
     }
 }

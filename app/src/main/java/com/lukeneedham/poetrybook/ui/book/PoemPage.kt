@@ -91,18 +91,18 @@ fun PoemPage(
             fontSize = 24.sp,
             lineHeight = 30.sp,
             textAlign = TextAlign.Center,
-            color = colors.ink,
+            color = colors.paper.text,
         )
         val bodyStyle = TextStyle(
             fontFamily = AppTheme.current.typefaces.poem,
             fontSize = 19.sp,
             lineHeight = 30.sp,
-            color = colors.ink,
+            color = colors.paper.text,
         )
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .background(colors.paper)
+                .background(colors.paper.background)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = 12.dp),
         ) {
@@ -117,14 +117,14 @@ fun PoemPage(
                         state = titleState,
                         textStyle = titleStyle,
                         // Long titles wrap rather than scroll, and Enter starts a new line.
-                        cursorBrush = SolidColor(colors.paperAccent),
+                        cursorBrush = SolidColor(colors.paper.accent),
                         decorator = { inner ->
                             Box(contentAlignment = Alignment.Center) {
                                 if (titleState.text.isEmpty()) {
                                     Text(
                                         text = stringResource(R.string.title_placeholder),
                                         style = titleStyle.copy(
-                                            color = colors.faintInk,
+                                            color = colors.paper.faintText,
                                             fontWeight = FontWeight.Normal,
                                         ),
                                     )
@@ -140,7 +140,7 @@ fun PoemPage(
                         style = titleStyle.let {
                             if (poem.title.isBlank()) {
                                 it.copy(
-                                    color = colors.faintInk,
+                                    color = colors.paper.faintText,
                                     fontStyle = FontStyle.Italic,
                                     fontWeight = FontWeight.Normal,
                                 )
@@ -187,13 +187,13 @@ fun PoemPage(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         textStyle = bodyStyle,
                         scrollState = bodyScroll,
-                        cursorBrush = SolidColor(colors.paperAccent),
+                        cursorBrush = SolidColor(colors.paper.accent),
                         decorator = { inner ->
                             Box {
                                 if (bodyState.text.isEmpty()) {
                                     Text(
                                         text = stringResource(R.string.body_placeholder),
-                                        style = bodyStyle.copy(color = colors.faintInk),
+                                        style = bodyStyle.copy(color = colors.paper.faintText),
                                     )
                                 }
                                 inner()
@@ -206,7 +206,7 @@ fun PoemPage(
                 } else if (poem.body.isBlank()) {
                     Text(
                         text = stringResource(R.string.empty_poem_hint),
-                        style = bodyStyle.copy(color = colors.faintInk, fontStyle = FontStyle.Italic),
+                        style = bodyStyle.copy(color = colors.paper.faintText, fontStyle = FontStyle.Italic),
                     )
                 } else {
                     Text(
@@ -229,7 +229,7 @@ fun PoemPage(
                 Text(
                     text = pageNumber.toString(),
                     style = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp),
-                    color = colors.faintInk,
+                    color = colors.paper.faintText,
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
                         .padding(top = 12.dp, bottom = 20.dp),
@@ -244,7 +244,7 @@ fun PoemPage(
 private fun EditToolbar(onDelete: (() -> Unit)?, onMove: (() -> Unit)?) {
     val colors = AppTheme.current.colors
     Column(Modifier.fillMaxWidth()) {
-        HorizontalDivider(color = colors.faintInk.copy(alpha = 0.25f))
+        HorizontalDivider(color = colors.paper.faintText.copy(alpha = 0.25f))
         Row(
             modifier = Modifier.fillMaxWidth().height(48.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -255,7 +255,7 @@ private fun EditToolbar(onDelete: (() -> Unit)?, onMove: (() -> Unit)?) {
                     Icon(
                         painter = painterResource(R.drawable.ic_trash),
                         contentDescription = stringResource(R.string.delete_poem),
-                        tint = colors.paperAccent,
+                        tint = colors.paper.accent,
                     )
                 }
             }
@@ -264,7 +264,7 @@ private fun EditToolbar(onDelete: (() -> Unit)?, onMove: (() -> Unit)?) {
                     Icon(
                         painter = painterResource(R.drawable.ic_move),
                         contentDescription = stringResource(R.string.move_poem),
-                        tint = colors.paperAccent,
+                        tint = colors.paper.accent,
                     )
                 }
             }

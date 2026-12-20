@@ -18,33 +18,58 @@ data class AppThemeValues(
     data class Colors(
         /** Behind the settings and bin pages. */
         val background: Color,
-        /** The text on the [background] and on a [sheet]. */
-        val textPrimary: Color,
-        /** Descriptions, hints and numbers on the [background] and on a [sheet]. */
-        val textSecondary: Color,
-        /** The brand colour: the selected row, cursors, headings of sheets. */
-        val accent: Color,
-        /** Text and icons on the [accent]. */
-        val onAccent: Color,
+        val text: Text,
+        val accent: Accent,
         /** Outlines and dividers. */
         val border: Color,
-        /** Error text. */
-        val failed: Color,
-        /** Needs attention, but nothing is broken. */
-        val warning: Color,
-        /** The bottom sheets. */
-        val sheet: Color,
-        /** The highlighted row of a [sheet]. */
-        val sheetHighlight: Color,
-        /** The page of the book. */
-        val paper: Color,
-        /** The poem text on the [paper]. */
-        val ink: Color,
-        /** Faint text and icons on the [paper]. */
-        val faintInk: Color,
-        /** Accent on the [paper]. */
-        val paperAccent: Color,
-    )
+        val status: Status,
+        val sheet: Sheet,
+        val paper: Paper,
+    ) {
+        @Immutable
+        data class Text(
+            /** The text on the [background] and on a [sheet]. */
+            val primary: Color,
+            /** Descriptions, hints and numbers on the [background] and on a [sheet]. */
+            val secondary: Color,
+        )
+
+        @Immutable
+        data class Accent(
+            /** The brand colour: the selected row, cursors, headings of sheets. */
+            val background: Color,
+            /** Text and icons on the [accent]. */
+            val text: Color,
+        )
+
+        @Immutable
+        data class Status(
+            /** Error text. */
+            val failed: Color,
+            /** Needs attention, but nothing is broken. */
+            val warning: Color,
+        )
+
+        @Immutable
+        data class Sheet(
+            /** The bottom sheets. */
+            val background: Color,
+            /** The highlighted row of a [sheet]. */
+            val highlight: Color,
+        )
+
+        @Immutable
+        data class Paper(
+            /** The page of the book. */
+            val background: Color,
+            /** The poem text on the [paper]. */
+            val text: Color,
+            /** Faint text and icons on the [paper]. */
+            val faintText: Color,
+            /** Accent on the [paper]. */
+            val accent: Color,
+        )
+    }
 
     /** Every typeface the app uses, named for its use. */
     @Immutable

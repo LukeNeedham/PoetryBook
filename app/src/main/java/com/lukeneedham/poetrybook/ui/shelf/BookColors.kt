@@ -97,13 +97,13 @@ internal fun ColorPickerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.paper,
+        containerColor = colors.paper.background,
     ) {
         Column(Modifier.navigationBarsPadding()) {
             Text(
                 text = stringResource(R.string.book_colour),
                 style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(fontWeight = FontWeight.SemiBold),
-                color = colors.ink,
+                color = colors.paper.text,
                 modifier = Modifier.padding(horizontal = 24.dp),
             )
             LazyVerticalGrid(
@@ -122,7 +122,7 @@ internal fun ColorPickerSheet(
                             .clip(CircleShape)
                             .background(colour)
                             .then(
-                                if (isSelected) Modifier.border(BorderStroke(3.dp, colors.paperAccent), CircleShape) else Modifier,
+                                if (isSelected) Modifier.border(BorderStroke(3.dp, colors.paper.accent), CircleShape) else Modifier,
                             )
                             .clickable {
                                 onSelect(colour)

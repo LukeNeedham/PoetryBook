@@ -111,7 +111,7 @@ internal fun SettingsPageContent(
             Text(
                 text = stringResource(R.string.import_description),
                 style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
-                color = AppTheme.current.colors.textSecondary,
+                color = AppTheme.current.colors.text.secondary,
                 modifier = Modifier.padding(start = 8.dp, top = 4.dp),
             )
             Button(
@@ -135,9 +135,9 @@ internal fun SettingsPageContent(
                     text = status,
                     style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
                     color = if (importState == ImportState.Failed) {
-                        AppTheme.current.colors.failed
+                        AppTheme.current.colors.status.failed
                     } else {
-                        AppTheme.current.colors.textSecondary
+                        AppTheme.current.colors.text.secondary
                     },
                     modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 24.dp),
                 )
