@@ -150,7 +150,7 @@ internal fun ShelfPageContent(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.paper)
+            .background(colors.paper.background)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         Row(
@@ -162,14 +162,14 @@ internal fun ShelfPageContent(
             Text(
                 text = stringResource(R.string.bookshelf),
                 style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 28.sp, lineHeight = 36.sp),
-                color = colors.ink,
+                color = colors.paper.text,
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = onOpenSearch) {
                 Icon(
                     painter = painterResource(R.drawable.ic_search),
                     contentDescription = stringResource(R.string.search),
-                    tint = colors.paperAccent,
+                    tint = colors.paper.accent,
                 )
             }
             SortMenu(sort = sort, onSortChange = onSortChange)
@@ -177,7 +177,7 @@ internal fun ShelfPageContent(
                 Icon(
                     painter = painterResource(R.drawable.ic_settings),
                     contentDescription = stringResource(R.string.settings),
-                    tint = colors.paperAccent,
+                    tint = colors.paper.accent,
                 )
             }
         }
@@ -287,7 +287,7 @@ private fun SortMenu(sort: BookSort, onSortChange: (BookSort) -> Unit) {
             Icon(
                 painter = painterResource(R.drawable.ic_sort),
                 contentDescription = stringResource(R.string.sort_books),
-                tint = colors.paperAccent,
+                tint = colors.paper.accent,
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -462,7 +462,7 @@ private fun BookCover(book: Book, onClick: () -> Unit, onEdit: () -> Unit) {
 /** The "New book" label on the empty outlined book. The editor keeps showing it, in this style, until a name is typed. */
 @Composable
 private fun newBookLabelStyle(): TextStyle =
-    TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(color = AppTheme.current.colors.faintInk,
+    TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(color = AppTheme.current.colors.paper.faintText,
         textAlign = TextAlign.Center,
     )
 
@@ -474,7 +474,7 @@ private fun NewBookTile(onClick: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(BookAspectRatio)
-                .border(2.dp, colors.faintInk.copy(alpha = 0.5f), CoverShape)
+                .border(2.dp, colors.paper.faintText.copy(alpha = 0.5f), CoverShape)
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
@@ -558,11 +558,11 @@ private fun BookEditor(
             .aspectRatio(BookAspectRatio)
             .onSizeChanged { bookSize = it }
             .bringIntoViewRequester(bringIntoView)
-            .border(2.dp, colors.faintInk.copy(alpha = 0.5f), CoverShape),
+            .border(2.dp, colors.paper.faintText.copy(alpha = 0.5f), CoverShape),
     ) {
         // The name is the same size here as it will be on the finished cover, whatever the zoom.
         val scale = coverScale(maxWidth)
-        val titleStyle = coverTitleStyle().copy(color = colors.ink).scaledBy(scale)
+        val titleStyle = coverTitleStyle().copy(color = colors.paper.text).scaledBy(scale)
         val titlePadding = coverTitlePadding(scale)
         if (!nameEditable) {
             Text(
@@ -588,7 +588,7 @@ private fun BookEditor(
             BasicTextField(
                 state = nameState,
                 textStyle = titleStyle,
-                cursorBrush = SolidColor(colors.ink),
+                cursorBrush = SolidColor(colors.paper.text),
                 lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 4),
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
@@ -614,7 +614,7 @@ private fun BookEditor(
             EditorButton(
                 painter = painterResource(R.drawable.ic_trash),
                 description = stringResource(R.string.delete_book),
-                tint = colors.ink,
+                tint = colors.paper.text,
                 buttonSize = buttonSize,
                 iconSize = iconSize,
                 onClick = onDelete,
@@ -633,7 +633,7 @@ private fun BookEditor(
                 Text(
                     text = stringResource(R.string.new_book_failed),
                     style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp).scaledBy(scale),
-                    color = AppTheme.current.colors.failed,
+                    color = AppTheme.current.colors.status.failed,
                 )
             }
             // On a book too narrow for all three on one line, the controls wrap onto more lines.
@@ -645,7 +645,7 @@ private fun BookEditor(
                 EditorButton(
                     painter = painterResource(R.drawable.ic_close),
                     description = stringResource(R.string.cancel),
-                    tint = colors.ink,
+                    tint = colors.paper.text,
                     buttonSize = buttonSize,
                     iconSize = iconSize,
                     onClick = onCancel,
@@ -662,7 +662,7 @@ private fun BookEditor(
                 EditorButton(
                     painter = painterResource(R.drawable.ic_check),
                     description = stringResource(R.string.done),
-                    tint = colors.ink.copy(alpha = if (canConfirm) 1f else 0.35f),
+                    tint = colors.paper.text.copy(alpha = if (canConfirm) 1f else 0.35f),
                     buttonSize = buttonSize,
                     iconSize = iconSize,
                     enabled = canConfirm,

@@ -49,19 +49,29 @@ fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable ()
     val values = AppThemeValues(
         colors = AppThemeValues.Colors(
             background = colorScheme.background,
-            textPrimary = colorScheme.onSurface,
-            textSecondary = colorScheme.onSurfaceVariant,
-            accent = colorScheme.primary,
-            onAccent = colorScheme.onPrimary,
+            text = AppThemeValues.Colors.Text(
+                primary = colorScheme.onSurface,
+                secondary = colorScheme.onSurfaceVariant,
+            ),
+            accent = AppThemeValues.Colors.Accent(
+                background = colorScheme.primary,
+                text = colorScheme.onPrimary,
+            ),
             border = colorScheme.outline,
-            failed = colorScheme.error,
-            warning = colorScheme.tertiary,
-            sheet = colorScheme.surfaceContainerHigh,
-            sheetHighlight = colorScheme.surfaceContainerHighest,
-            paper = paper.paper,
-            ink = paper.ink,
-            faintInk = paper.faintInk,
-            paperAccent = paper.accent,
+            status = AppThemeValues.Colors.Status(
+                failed = colorScheme.error,
+                warning = colorScheme.tertiary,
+            ),
+            sheet = AppThemeValues.Colors.Sheet(
+                background = colorScheme.surfaceContainerHigh,
+                highlight = colorScheme.surfaceContainerHighest,
+            ),
+            paper = AppThemeValues.Colors.Paper(
+                background = paper.paper,
+                text = paper.ink,
+                faintText = paper.faintInk,
+                accent = paper.accent,
+            ),
         ),
         typefaces = AppThemeValues.Typefaces(body = FontFamily.Default, title = FontFamily.Serif, poem = FontFamily.Serif),
     )

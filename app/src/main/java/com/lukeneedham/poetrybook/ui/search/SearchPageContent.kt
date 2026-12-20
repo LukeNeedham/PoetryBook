@@ -69,12 +69,12 @@ internal fun SearchPageContent(
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    val searchStyle = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 18.sp, color = colors.ink)
+    val searchStyle = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 18.sp, color = colors.paper.text)
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.paper)
+            .background(colors.paper.background)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         Row(
@@ -85,7 +85,7 @@ internal fun SearchPageContent(
                 Icon(
                     painter = painterResource(R.drawable.ic_chevron_left),
                     contentDescription = stringResource(R.string.back),
-                    tint = colors.paperAccent,
+                    tint = colors.paper.accent,
                 )
             }
             BasicTextField(
@@ -93,13 +93,13 @@ internal fun SearchPageContent(
                 textStyle = searchStyle,
                 lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                cursorBrush = SolidColor(colors.paperAccent),
+                cursorBrush = SolidColor(colors.paper.accent),
                 decorator = { inner ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (queryState.text.isEmpty()) {
                             Text(
                                 text = stringResource(R.string.search_hint),
-                                style = searchStyle.copy(color = colors.faintInk),
+                                style = searchStyle.copy(color = colors.paper.faintText),
                             )
                         }
                         inner()
@@ -112,18 +112,18 @@ internal fun SearchPageContent(
                     Icon(
                         painter = painterResource(R.drawable.ic_close),
                         contentDescription = null,
-                        tint = colors.paperAccent,
+                        tint = colors.paper.accent,
                     )
                 }
             }
         }
-        HorizontalDivider(color = colors.faintInk.copy(alpha = 0.25f))
+        HorizontalDivider(color = colors.paper.faintText.copy(alpha = 0.25f))
 
         if (results != null && results.isEmpty()) {
             Text(
                 text = stringResource(R.string.search_no_results),
                 style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp).copy(fontStyle = FontStyle.Italic),
-                color = colors.faintInk,
+                color = colors.paper.faintText,
                 modifier = Modifier.padding(24.dp),
             )
         }
@@ -140,7 +140,7 @@ internal fun SearchPageContent(
                         text = poem.title.ifBlank { stringResource(R.string.untitled) },
                         style = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(fontStyle = if (poem.title.isBlank()) FontStyle.Italic else FontStyle.Normal,
                         ),
-                        color = if (poem.title.isBlank()) colors.faintInk else colors.ink,
+                        color = if (poem.title.isBlank()) colors.paper.faintText else colors.paper.text,
                         modifier = Modifier.weight(1f).padding(end = 12.dp),
                     )
                     // The same cover the bookshelf draws, just narrow: its name and spine scale down with it.

@@ -38,7 +38,7 @@ fun ContentsPage(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.paper)
+            .background(colors.paper.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 12.dp),
     ) {
@@ -50,11 +50,11 @@ fun ContentsPage(
                 fontSize = 24.sp,
                 lineHeight = 30.sp,
                 textAlign = TextAlign.Center,
-                color = colors.ink,
+                color = colors.paper.text,
             ),
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp),
         )
-        HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = colors.faintInk.copy(alpha = 0.4f))
+        HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = colors.paper.faintText.copy(alpha = 0.4f))
         LazyColumn(Modifier.weight(1f)) {
             itemsIndexed(poems, key = { _, poem -> poem.id }) { index, poem ->
                 ContentsRow(
@@ -62,9 +62,9 @@ fun ContentsPage(
                     poem = poem,
                     current = false,
                     onClick = { onSelect(index) },
-                    textColor = colors.ink,
-                    currentColor = colors.paperAccent,
-                    numberColor = colors.faintInk,
+                    textColor = colors.paper.text,
+                    currentColor = colors.paper.accent,
+                    numberColor = colors.paper.faintText,
                 )
             }
         }

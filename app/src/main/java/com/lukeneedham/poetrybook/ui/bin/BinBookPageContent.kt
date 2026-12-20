@@ -60,7 +60,7 @@ internal fun BinBookPageContent(
             text = pluralStringResource(R.plurals.poem_count, book.poemCount, book.poemCount) +
                 " · " + formatTimestamp(book.deletedAt),
             style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
-            color = AppTheme.current.colors.textSecondary,
+            color = AppTheme.current.colors.text.secondary,
             modifier = Modifier.padding(start = 8.dp, top = 8.dp),
         )
         Button(

@@ -105,18 +105,18 @@ private fun NotepadField(
         fontFamily = AppTheme.current.typefaces.poem,
         fontSize = 17.sp,
         lineHeight = 26.sp,
-        color = AppTheme.current.colors.textPrimary,
+        color = AppTheme.current.colors.text.primary,
     )
     BasicTextField(
         state = state,
         textStyle = style,
-        cursorBrush = SolidColor(AppTheme.current.colors.accent),
+        cursorBrush = SolidColor(AppTheme.current.colors.accent.background),
         decorator = { inner ->
             Box {
                 if (state.text.isEmpty()) {
                     Text(
                         text = stringResource(R.string.notepad_hint),
-                        style = style.copy(color = AppTheme.current.colors.textSecondary),
+                        style = style.copy(color = AppTheme.current.colors.text.secondary),
                         // One line, so the field is the same height empty as with a first line typed.
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
