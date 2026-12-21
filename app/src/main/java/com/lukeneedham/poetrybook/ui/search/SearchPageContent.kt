@@ -144,11 +144,14 @@ internal fun SearchPageContent(
                         modifier = Modifier.weight(1f).padding(end = 12.dp),
                     )
                     // The same cover the bookshelf draws, just narrow: its name and spine scale down with it.
-                    BookCoverFace(
-                        book = Book(id = poem.bookId, name = poem.bookName, poemCount = 0, color = poem.bookColor),
-                        modifier = Modifier.width(SearchBookWidth),
-                        showCount = false,
-                    )
+                    // A poem in no book has no cover.
+                    if (poem.bookId != null) {
+                        BookCoverFace(
+                            book = Book(id = poem.bookId, name = poem.bookName, poemCount = 0, color = poem.bookColor),
+                            modifier = Modifier.width(SearchBookWidth),
+                            showCount = false,
+                        )
+                    }
                 }
             }
         }

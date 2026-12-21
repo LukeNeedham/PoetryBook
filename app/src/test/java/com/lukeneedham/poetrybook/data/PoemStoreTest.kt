@@ -1,5 +1,6 @@
 package com.lukeneedham.poetrybook.data
 
+import com.lukeneedham.poetrybook.data.db.PoemBookEntity
 import com.lukeneedham.poetrybook.data.db.PoemEntity
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
@@ -17,6 +18,12 @@ import org.junit.Test
 class PoemStoreTest : DatabaseTestBase() {
 
     // --- Versions ---
+
+    /** Inserts a poem straight into the tables, in the book on the page. */
+    private suspend fun place(id: String, book: String, position: Int?, deletedAt: Long? = null) {
+        db.poemDao().insert(PoemEntity(id, deletedAt = deletedAt))
+        db.poemDao().insert(PoemBookEntity(id, book, position))
+    }
 
     @Test
     fun `a new poem is stored with its first version on page 0`() = test {
@@ -127,9 +134,9 @@ class PoemStoreTest : DatabaseTestBase() {
     @Test
     fun `two live poems cannot share a page in a book`() = test {
         val book = newBook()
-        db.poemDao().insert(PoemEntity("a", book, position = 0))
+        place("a", book, position = 0)
         try {
-            db.poemDao().insert(PoemEntity("b", book, position = 0))
+            place("b", book, position = 0)
             fail("the unique index should have refused a second poem on page 0")
         } catch (_: Exception) {
             // expected
@@ -139,9 +146,9 @@ class PoemStoreTest : DatabaseTestBase() {
     @Test
     fun `any number of binned poems fit because their page is null`() = test {
         val book = newBook()
-        db.poemDao().insert(PoemEntity("a", book, position = null, deletedAt = 1))
-        db.poemDao().insert(PoemEntity("b", book, position = null, deletedAt = 2))
-        db.poemDao().insert(PoemEntity("c", book, position = 0))
+        place("a", book, position = null, deletedAt = 1)
+        place("b", book, position = null, deletedAt = 2)
+        place("c", book, position = 0)
     }
 
     @Test
@@ -182,13 +189,13 @@ class PoemStoreTest : DatabaseTestBase() {
     fun `reordering ignores poems in the bin`() = test {
         val book = newBook()
         val a = write(book, "A"); val b = write(book, "B"); val c = write(book, "C")
-        store.binPoem(book, b.id)
+        store.binPoem(b.id)
 
         store.reorder(book, listOf(c.id, b.id, a.id))
 
         assertEquals(listOf("C", "A"), titles(book))
         assertEquals(range(2), pages(book))
-        assertNull(db.poemDao().poem(b.id)!!.position)
+        assertNull(pageOf(b.id))
     }
 
     // --- The bin: poems ---
@@ -198,13 +205,12 @@ class PoemStoreTest : DatabaseTestBase() {
         val book = newBook()
         write(book, "A"); val b = write(book, "B"); write(book, "C"); write(book, "D")
 
-        store.binPoem(book, b.id)
+        store.binPoem(b.id)
 
         assertEquals(listOf("A", "C", "D"), titles(book))
         assertEquals(range(3), pages(book))
-        val binned = db.poemDao().poem(b.id)!!
-        assertNull(binned.position)
-        assertNotNull(binned.deletedAt)
+        assertNull(pageOf(b.id))
+        assertNotNull(db.poemDao().poem(b.id)!!.deletedAt)
         assertEquals(1, store.observeHistory(b.id).first().size)
     }
 
@@ -213,11 +219,11 @@ class PoemStoreTest : DatabaseTestBase() {
         val book = newBook()
         val a = write(book, "A"); write(book, "B"); val c = write(book, "C")
 
-        store.binPoem(book, a.id)
+        store.binPoem(a.id)
         assertEquals(listOf("B", "C"), titles(book))
         assertEquals(range(2), pages(book))
 
-        store.binPoem(book, c.id)
+        store.binPoem(c.id)
         assertEquals(listOf("B"), titles(book))
         assertEquals(range(1), pages(book))
     }
@@ -227,8 +233,8 @@ class PoemStoreTest : DatabaseTestBase() {
         val book = newBook()
         write(book, "A"); val b = write(book, "B"); write(book, "C")
 
-        store.binPoem(book, b.id)
-        store.binPoem(book, b.id)
+        store.binPoem(b.id)
+        store.binPoem(b.id)
 
         assertEquals(listOf("A", "C"), titles(book))
         assertEquals(range(2), pages(book))
@@ -239,7 +245,7 @@ class PoemStoreTest : DatabaseTestBase() {
         val book = newBook()
         write(book, "A"); val b = write(book, "B"); write(book, "C"); write(book, "D")
         store.setNotes(b.id, "keep me")
-        store.binPoem(book, b.id)
+        store.binPoem(b.id)
 
         store.restorePoem(b.id)
 
@@ -254,8 +260,8 @@ class PoemStoreTest : DatabaseTestBase() {
     fun `restoring several poems puts them at the end in the order restored`() = test {
         val book = newBook()
         val a = write(book, "A"); val b = write(book, "B"); write(book, "C")
-        store.binPoem(book, a.id)
-        store.binPoem(book, b.id)
+        store.binPoem(a.id)
+        store.binPoem(b.id)
 
         store.restorePoem(b.id)
         store.restorePoem(a.id)
@@ -279,7 +285,7 @@ class PoemStoreTest : DatabaseTestBase() {
     fun `a poem written after another was binned takes the next free page`() = test {
         val book = newBook()
         val a = write(book, "A"); write(book, "B")
-        store.binPoem(book, a.id)
+        store.binPoem(a.id)
 
         write(book, "C")
 
@@ -291,7 +297,7 @@ class PoemStoreTest : DatabaseTestBase() {
     fun `the poem bin lists binned poems with their book and the shelf count excludes them`() = test {
         val book = newBook("Winter")
         write(book, "A"); val b = write(book, "B")
-        store.binPoem(book, b.id)
+        store.binPoem(b.id)
 
         val binned = store.observeBinPoems().first().single()
         assertEquals(b.id, binned.id)
@@ -305,7 +311,7 @@ class PoemStoreTest : DatabaseTestBase() {
         val a = write(book, "A")
         store.save(book, a.copy(body = "changed"))
         val version = store.observeHistory(a.id).first().first()
-        store.binPoem(book, a.id)
+        store.binPoem(a.id)
 
         store.deletePoemForever(a.id)
 
@@ -335,34 +341,35 @@ class PoemStoreTest : DatabaseTestBase() {
     }
 
     @Test
-    fun `poems binned on their own are hidden while their book is in the bin and return with it`() = test {
+    fun `poems binned on their own stay in the bin while their book is in the bin`() = test {
         val book = newBook()
         write(book, "A"); val b = write(book, "B")
-        store.binPoem(book, b.id)
+        store.binPoem(b.id)
 
         store.binBook(book)
-        assertTrue(store.observeBinPoems().first().isEmpty())
+        assertEquals(listOf(b.id), store.observeBinPoems().first().map { it.id })
 
         store.restoreBook(book)
         assertEquals(listOf(b.id), store.observeBinPoems().first().map { it.id })
     }
 
     @Test
-    fun `deleting a book for good wipes its poems and their versions`() = test {
+    fun `deleting a book for good keeps its poems and their versions, without the tag`() = test {
         val book = newBook()
         val a = write(book, "A")
         val b = write(book, "B")
-        store.binPoem(book, b.id)
+        store.binPoem(b.id)
         val version = store.observeHistory(a.id).first().single()
         store.binBook(book)
 
         store.deleteBookForever(book)
 
         assertTrue(store.observeBinBooks().first().isEmpty())
-        assertNull(db.poemDao().poem(a.id))
-        assertNull(db.poemDao().poem(b.id))
-        assertNull(store.version(a.id, version.createdAt))
-        assertTrue(store.observeBinPoems().first().isEmpty())
+        assertNotNull(db.poemDao().poem(a.id))
+        assertNotNull(db.poemDao().poem(b.id))
+        assertNotNull(store.version(a.id, version.createdAt))
+        assertTrue(store.bookIdsOf(a.id).isEmpty())
+        assertEquals(listOf(b.id), store.observeBinPoems().first().map { it.id })
     }
 
     @Test

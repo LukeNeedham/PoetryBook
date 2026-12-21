@@ -98,18 +98,16 @@ import com.lukeneedham.poetrybook.data.Book
 import com.lukeneedham.poetrybook.data.BookSort
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
 
-/** Stands for the book being created in [ShelfPageContent]'s `editing` state; no real document id is empty. */
-private const val NewBook = ""
-
 /**
  * The bookshelf: every book as a cover. Tap one to read it.
  *
- * The last tile starts a new book: its cover becomes editable right there, name and colour. The
- * long press on a cover does the same for an existing book, which stays where it is.
+ * The first tile is the new poem book: it opens the page to write a new poem, which is in no book
+ * until it is given tags there. Books can't be made here; a book is made as a tag of a poem. The
+ * long press on a cover makes its name and colour editable right there, and the book stays where it is.
  *
  * @param sort how [books] are ordered, which the caller does; [onSortChange] is called when the user picks another.
- * @param onCreateBook creates a book with the given name and cover colour (ARGB); reports whether that worked.
- * @param onDeleteBook moves a book and all its poems to the bin; reports whether that worked.
+ * @param onNewPoem opens the page to write a new poem.
+ * @param onDeleteBook moves a book to the bin, its poems staying; reports whether that worked.
  * @param onEditBook renames a book and gives it a cover colour (ARGB); reports whether that worked.
  */
 @Composable
@@ -120,7 +118,7 @@ internal fun ShelfPageContent(
     onColumnsChange: (Int) -> Unit,
     onSortChange: (BookSort) -> Unit,
     onOpenBook: (Book) -> Unit,
-    onCreateBook: (name: String, color: Int, onDone: (Boolean) -> Unit) -> Unit,
+    onNewPoem: () -> Unit,
     onEditBook: (book: Book, name: String, color: Int, onDone: (Boolean) -> Unit) -> Unit,
     onDeleteBook: (book: Book, onDone: (Boolean) -> Unit) -> Unit,
     onOpenSettings: () -> Unit,
@@ -128,7 +126,7 @@ internal fun ShelfPageContent(
     modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.current.colors
-    // The id of the book being edited, NewBook for the one being created, or null.
+    // The id of the book being edited, or null.
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var failed by rememberSaveable { mutableStateOf(false) }
     val gridState = rememberLazyGridState()
@@ -140,11 +138,6 @@ internal fun ShelfPageContent(
     BackHandler(enabled = editing != null) {
         failed = false
         editing = null
-    }
-
-    // Bring the book being created into view; it's the last tile.
-    LaunchedEffect(editing) {
-        if (editing == NewBook) gridState.animateScrollToItem(books.size)
     }
 
     Column(
@@ -190,6 +183,9 @@ internal fun ShelfPageContent(
             verticalArrangement = Arrangement.spacedBy(24.dp),
             modifier = Modifier.fillMaxSize().pinchToChangeColumns(currentColumns, currentOnColumnsChange),
         ) {
+            item(key = "new poem") {
+                NewPoemTile(onClick = onNewPoem)
+            }
             items(books, key = { it.id }) { book ->
                 if (editing == book.id) {
                     BookEditor(
@@ -218,35 +214,6 @@ internal fun ShelfPageContent(
                         onEdit = {
                             failed = false
                             editing = book.id
-                        },
-                    )
-                }
-            }
-            item(key = "new book") {
-                if (editing == NewBook) {
-                    BookEditor(
-                        initialName = "",
-                        placeholder = stringResource(R.string.new_book),
-                        viewportHeight = { gridState.layoutInfo.viewportSize.height },
-                        initialColor = suggestedColor(books),
-                        failed = failed,
-                        onConfirm = { name, color, onDone ->
-                            failed = false
-                            onCreateBook(name, color.toArgb()) { ok ->
-                                if (ok) editing = null else failed = true
-                                onDone()
-                            }
-                        },
-                        onCancel = {
-                            failed = false
-                            editing = null
-                        },
-                    )
-                } else {
-                    NewBookTile(
-                        onClick = {
-                            failed = false
-                            editing = NewBook
                         },
                     )
                 }
@@ -459,7 +426,7 @@ private fun BookCover(book: Book, onClick: () -> Unit, onEdit: () -> Unit) {
     }
 }
 
-/** The "New book" label on the empty outlined book. The editor keeps showing it, in this style, until a name is typed. */
+/** The "New poem" label on the empty outlined book. The editor keeps showing it, in this style, until a name is typed. */
 @Composable
 private fun newBookLabelStyle(): TextStyle =
     TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(color = AppTheme.current.colors.paper.faintText,
@@ -467,7 +434,7 @@ private fun newBookLabelStyle(): TextStyle =
     )
 
 @Composable
-private fun NewBookTile(onClick: () -> Unit) {
+private fun NewPoemTile(onClick: () -> Unit) {
     val colors = AppTheme.current.colors
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(
@@ -480,7 +447,7 @@ private fun NewBookTile(onClick: () -> Unit) {
         ) {
             val scale = coverScale(maxWidth)
             Text(
-                text = stringResource(R.string.new_book),
+                text = stringResource(R.string.new_poem),
                 style = newBookLabelStyle().scaledBy(scale),
                 modifier = Modifier.padding(NewBookLabelPadding * scale),
             )
@@ -720,7 +687,7 @@ private fun Preview() {
             onSortChange = {},
             onOpenBook = {},
             onDeleteBook = { _, _ -> },
-            onCreateBook = { _, _, _ -> },
+            onNewPoem = {},
             onEditBook = { _, _, _, _ -> },
             onOpenSettings = {},
             onOpenSearch = {},

@@ -61,14 +61,21 @@ class PoetryRepository(private val context: Context) {
     /** The titles of the poems of the (deleted) book. */
     suspend fun poemTitles(bookId: String): List<String> = locked { store.poemTitles(bookId) }
 
+    /** The poem with its current title and text, or null if there is none or it could not be read. */
+    suspend fun poem(poemId: String): Poem? = runCatching { locked { store.poem(poemId) } }.getOrNull()
+
+    /** The ids of the books the poem is in: its tags. Empty if they could not be read. */
+    suspend fun bookIdsOf(poemId: String): Set<String> =
+        runCatching { locked { store.bookIdsOf(poemId) } }.getOrDefault(emptySet())
+
     /** The notepad of the poem. */
     suspend fun notes(poemId: String): String = locked { store.notes(poemId) }
 
     // --- Books: each says whether it worked ---
 
-    /** Creates a book called [name] with the cover [color] (ARGB). */
-    suspend fun createBook(name: String, color: Int): Boolean =
-        runCatching { write { store.createBook(name, color) } }.isSuccess
+    /** Creates a book called [name], a new tag, with the cover [color] (ARGB) if given. Returns it, or null if that failed. */
+    suspend fun createBook(name: String, color: Int? = null): Book? =
+        runCatching { write { store.createBook(name, color) } }.getOrNull()
 
     /** Renames the book and gives it the cover [color] (ARGB). */
     suspend fun editBook(id: String, name: String, color: Int): Boolean =
@@ -88,14 +95,17 @@ class PoetryRepository(private val context: Context) {
 
     // --- Poems and the bin: done in the background ---
 
-    /** Saves the poem as a new version, in the book. */
+    /** Saves the poem as a new version, and puts it in the book if it wasn't. */
     fun savePoem(bookId: String, poem: Poem) = inBackground { save(bookId, poem) }
 
-    /** Moves the poem to the bin. */
-    fun binPoem(bookId: String, poemId: String) = inBackground { binPoem(bookId, poemId) }
+    /** Saves the poem as a new version, with exactly these books as its tags. */
+    fun savePoem(poem: Poem, bookIds: Set<String>) = inBackground { savePoem(poem, bookIds) }
 
-    /** Moves the poem to the end of the book [toBookId]. */
-    fun movePoem(poemId: String, toBookId: String) = inBackground { movePoem(poemId, toBookId) }
+    /** Makes these books the poem's tags, exactly. */
+    fun setBooks(poemId: String, bookIds: Set<String>) = inBackground { setBooks(poemId, bookIds) }
+
+    /** Moves the poem to the bin, out of every book it is in. */
+    fun binPoem(poemId: String) = inBackground { binPoem(poemId) }
 
     /** Puts the poems of the book in the order [orderedIds]. */
     fun reorder(bookId: String, orderedIds: List<String>) = inBackground { reorder(bookId, orderedIds) }

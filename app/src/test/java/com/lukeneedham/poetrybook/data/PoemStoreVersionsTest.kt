@@ -284,7 +284,7 @@ class PoemStoreVersionsTest : DatabaseTestBase() {
     fun `a binned poem that is saved again stays in the bin`() = test {
         val book = newBook()
         val poem = write(book, "A")
-        store.binPoem(book, poem.id)
+        store.binPoem(poem.id)
         clock += 1_000
         store.save(book, poem.copy(body = "changed"))
 
@@ -381,7 +381,7 @@ class PoemStoreVersionsTest : DatabaseTestBase() {
         val book = newBook()
         val p = write(book, "A")
         store.setNotes(p.id, "stay")
-        store.binPoem(book, p.id)
+        store.binPoem(p.id)
         assertEquals("stay", store.notes(p.id))
         store.restorePoem(p.id)
         assertEquals("stay", store.notes(p.id))
@@ -392,7 +392,7 @@ class PoemStoreVersionsTest : DatabaseTestBase() {
         val book = newBook()
         val p = write(book, "A")
         store.setNotes(p.id, "bye")
-        store.binPoem(book, p.id)
+        store.binPoem(p.id)
         store.deletePoemForever(p.id)
         assertEquals("", store.notes(p.id))
     }

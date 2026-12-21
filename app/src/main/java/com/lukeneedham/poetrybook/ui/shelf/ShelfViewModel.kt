@@ -46,11 +46,6 @@ class ShelfViewModel(private val poetry: PoetryRepository) : ViewModel() {
         settings.shelfColumns = shelfColumns
     }
 
-    /** Creates a book called [name] with the cover [color] (ARGB) and calls [onDone] with whether that worked. */
-    fun createBook(name: String, color: Int, onDone: (Boolean) -> Unit) {
-        viewModelScope.launch { onDone(poetry.createBook(name, color)) }
-    }
-
     /** Renames [book] and gives it the cover [color] (ARGB), and calls [onDone] with whether that worked. */
     fun editBook(book: Book, name: String, color: Int, onDone: (Boolean) -> Unit) {
         viewModelScope.launch { onDone(poetry.editBook(book.id, name, color)) }

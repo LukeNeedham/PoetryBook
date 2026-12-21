@@ -2,6 +2,7 @@ package com.lukeneedham.poetrybook.data
 
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import kotlin.random.Random
@@ -28,6 +29,8 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
     private inner class Run(val seed: Int, val steps: Int, val weights: Map<String, Int>) {
         val random = Random(seed)
         val books = mutableListOf<MBook>()
+        // Poems of a book that was deleted for good that are in the bin: the book goes, they stay.
+        val orphanedBin = mutableSetOf<String>()
         val log = mutableListOf<String>()
         var counter = 0
 
@@ -87,7 +90,7 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
                 "binPoem" -> if (book != null && book.live.isNotEmpty()) {
                     val poem = book.live.removeAt(random.nextInt(book.live.size))
                     book.bin += poem
-                    store.binPoem(book.id, poem.id)
+                    store.binPoem(poem.id)
                     say("binPoem ${poem.title} from ${book.name}")
                 }
                 "restorePoem" -> if (book != null && book.bin.isNotEmpty()) {
@@ -146,8 +149,10 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
                     store.deleteBookForever(book.id)
                     books -= book
                     say("deleteBookForever ${book.name}")
+                    // A book is only a tag: its poems stay, and the binned ones stay in the bin.
+                    orphanedBin += book.bin.map { it.id }
                     (book.live + book.bin).forEach {
-                        assertNull(fail(step, "poem ${it.title} should be gone with its book"), db.poemDao().poem(it.id))
+                        assertNotNull(fail(step, "poem ${it.title} should outlive its book"), db.poemDao().poem(it.id))
                     }
                 }
                 "importBook" -> {
@@ -174,7 +179,7 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
             assertEquals(fail(step, "bin books"), books.filter { it.binned }.map { it.id }.toSet(), binBooks.keys)
             assertEquals(
                 fail(step, "bin poems"),
-                books.filter { !it.binned }.flatMap { b -> b.bin.map { it.id } }.toSet(),
+                books.flatMap { b -> b.bin.map { it.id } }.toSet() + orphanedBin,
                 binPoems.keys,
             )
 
@@ -215,7 +220,7 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
                     assertEquals(fail(step, "notes of ${p.title}"), p.notes, store.notes(p.id))
                 }
                 for (p in b.bin) {
-                    assertNull(fail(step, "binned ${p.title} must have no page"), db.poemDao().poem(p.id)!!.position)
+                    assertNull(fail(step, "binned ${p.title} must have no page"), pageOf(p.id))
                 }
             }
         }

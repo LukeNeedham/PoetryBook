@@ -103,6 +103,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun ShelfPage(
     onOpenBook: (bookId: String) -> Unit,
+    onNewPoem: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit,
     modifier: Modifier = Modifier,
@@ -115,7 +116,7 @@ fun ShelfPage(
         onColumnsChange = viewModel::changeShelfColumns,
         onSortChange = viewModel::sortBooks,
         onOpenBook = { book -> onOpenBook(book.id) },
-        onCreateBook = viewModel::createBook,
+        onNewPoem = onNewPoem,
         onEditBook = viewModel::editBook,
         onDeleteBook = viewModel::deleteBook,
         onOpenSettings = onOpenSettings,

@@ -120,11 +120,11 @@ class PoemStoreBooksTest : DatabaseTestBase() {
         val id = store.createBook("A", 0).id
         val p1 = write(id, "1"); write(id, "2"); write(id, "3")
         assertEquals(3, shelf().single().poemCount)
-        store.binPoem(id, p1.id)
+        store.binPoem(p1.id)
         assertEquals(2, shelf().single().poemCount)
         store.restorePoem(p1.id)
         assertEquals(3, shelf().single().poemCount)
-        store.binPoem(id, p1.id)
+        store.binPoem(p1.id)
         store.deletePoemForever(p1.id)
         assertEquals(2, shelf().single().poemCount)
     }
@@ -161,7 +161,7 @@ class PoemStoreBooksTest : DatabaseTestBase() {
         assertEquals(20_000L, shelf().single().updatedAt)
 
         clock = 30_000
-        store.binPoem(id, a.id)
+        store.binPoem(a.id)
         assertEquals(30_000L, shelf().single().updatedAt)
 
         clock = 40_000

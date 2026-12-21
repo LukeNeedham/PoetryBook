@@ -55,7 +55,7 @@ abstract class DatabaseTestBase {
 
     /** The page number of each live poem, in page order: a healthy book gives 0, 1, 2… */
     protected suspend fun pages(bookId: String): List<Int> =
-        db.poemDao().liveIds(bookId).map { id -> db.poemDao().poem(id)!!.position!! }
+        db.poemDao().liveIds(bookId).map { id -> pageOf(id)!! }
 
     protected fun range(n: Int): List<Int> = (0 until n).toList()
 }

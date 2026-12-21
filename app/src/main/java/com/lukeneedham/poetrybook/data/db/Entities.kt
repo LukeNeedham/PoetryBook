@@ -17,6 +17,8 @@ import androidx.room.PrimaryKey
  * - [deletedAt] is null for a live book. A non-null value means the book is in the bin since then.
  *   Its poems are not touched when it is binned, so restoring the book brings back exactly what was in it.
  *
+ * A book is a tag: the poems in it are the poems that have it ([PoemBookEntity]).
+ *
  * Book names are not unique: two books may share a name.
  */
 @Entity(tableName = "books")
@@ -36,25 +38,47 @@ data class BookEntity(
  * text are those of its newest version, which is looked up rather than copied here, so there is
  * exactly one place each fact is stored.
  *
- * - [bookId] is the book it is in (many poems to one book). Deleting a book for good deletes its poems.
- * - [position] is the page number, counting from 0, among the book's live poems. It is dense
- *   (0, 1, 2… with no gaps) and unique within a book, which the unique index enforces. It is NULL
- *   exactly when the poem is in the bin: a binned poem has no page, and a restored one goes to the
- *   end. SQLite treats NULLs as distinct, so any number of binned poems fit under the unique index.
- *   Moving a range of poems therefore has to avoid briefly duplicating a page: see the park/settle
- *   queries in [PoemDao].
+ * A poem belongs to no book of its own: the books it is in are its tags, in [PoemBookEntity]
+ * (many poems to many books). A poem may have no tag at all.
+ *
  * - [notes] is the poem's notepad: one per poem and shared by every version, which is why it is a
  *   column here (one-to-one) and not in the version table.
  * - [deletedAt] is null for a live poem; non-null means it is in the bin since then. A binned poem
- *   keeps its versions and notes. Invariant kept by the app (SQLite cannot declare it here):
- *   [deletedAt] is null if and only if [position] is not null.
+ *   keeps its versions, notes and tags (but not its pages: see [PoemBookEntity.position]).
+ */
+@Entity(tableName = "poems")
+data class PoemEntity(
+    @PrimaryKey val id: String,
+    val notes: String = "",
+    val deletedAt: Long? = null,
+)
+
+/**
+ * A poem being in a book: the tag. Many poems to many books.
+ *
+ * - [position] is the page number, counting from 0, among the book's live poems. It is dense
+ *   (0, 1, 2… with no gaps) and unique within a book, which the unique index enforces. It is NULL
+ *   exactly when the poem is in the bin: a binned poem has no page in any of its books, and a
+ *   restored one goes to the end of each. SQLite treats NULLs as distinct, so any number of binned
+ *   poems fit under the unique index. Moving a range of poems therefore has to avoid briefly
+ *   duplicating a page: see the park/settle queries in [PoemDao].
+ * - Deleting a book for good deletes its rows here, not its poems: they just lose that tag.
+ *   Deleting a poem for good deletes its rows here, and the poems after it close the gap.
  *
  * The unique index enforces the page order, serves "the live poems of a book in page order", the
- * app's hottest query, and covers the foreign key to [BookEntity] (its first column).
+ * app's hottest query, and covers the foreign key to [BookEntity] (its first column). The foreign
+ * key to [PoemEntity] is covered by the primary key (its first column).
  */
 @Entity(
-    tableName = "poems",
+    tableName = "poem_books",
+    primaryKeys = ["poemId", "bookId"],
     foreignKeys = [
+        ForeignKey(
+            entity = PoemEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["poemId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
         ForeignKey(
             entity = BookEntity::class,
             parentColumns = ["id"],
@@ -64,12 +88,10 @@ data class BookEntity(
     ],
     indices = [Index(value = ["bookId", "position"], unique = true)],
 )
-data class PoemEntity(
-    @PrimaryKey val id: String,
+data class PoemBookEntity(
+    val poemId: String,
     val bookId: String,
     val position: Int?,
-    val notes: String = "",
-    val deletedAt: Long? = null,
 )
 
 /**

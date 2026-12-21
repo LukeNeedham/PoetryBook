@@ -13,15 +13,14 @@ import com.lukeneedham.poetrybook.data.HistoryRepository
 import com.lukeneedham.poetrybook.data.Poem
 import com.lukeneedham.poetrybook.data.PoetryRepository
 import com.lukeneedham.poetrybook.data.sortedFor
-import com.lukeneedham.poetrybook.data.withOneBlankLast
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 /**
- * One book being read. The poems live in the database; this keeps them in memory so typing is
- * instant, and writes a poem as a new version when an edit is finished (see [commit]). The book is
- * the one in the page's route, so this view model is its own and is not shared with any other page.
+ * One book being read: the poems that have its tag. The poems live in the database; this keeps
+ * them in memory so typing is instant, and writes a poem as a new version when an edit is
+ * finished (see [commit]). The book is the one in the page's route, so this view model is its own
+ * and is not shared with any other page.
  */
 class BookViewModel(
     private val bookId: String,
@@ -38,21 +37,26 @@ class BookViewModel(
     var loadFailed by mutableStateOf(false)
         private set
 
-    /**
-     * The book's poems in page order, as they are being edited. The last one is always a blank,
-     * unstarted poem, and only the last one is: it's where the next poem gets written.
-     */
+    /** The book's poems in page order, as they are being edited. */
     val poems = mutableStateListOf<Poem>()
 
-    /** What each poem looked like when it was last written to the database. Missing: not stored yet. */
+    /** What each poem looked like when it was last written to the database. */
     private val stored = mutableStateMapOf<String, Poem>()
 
-    /** Every book on the shelf, from the database: the books a poem can be moved to. */
+    /** Every book on the shelf, from the database: the tags a poem can have. */
     private var books: List<Book> by mutableStateOf(emptyList())
 
     /** [books] in the order the bookshelf shows them. */
-    val shelfBooks: List<Book>
+    val tags: List<Book>
         get() = books.sortedFor(poetry.settings.bookSort)
+
+    /** The poem whose tags are being chosen, or null. */
+    var taggedPoemId: String? by mutableStateOf(null)
+        private set
+
+    /** The ids of the books the poem whose tags are being chosen has the tag of. */
+    var selectedTagIds: Set<String> by mutableStateOf(emptySet())
+        private set
 
     /** A poem a search result wants shown as soon as the book has opened, once. */
     var poemToShow: String? by mutableStateOf(poemToShow)
@@ -72,7 +76,6 @@ class BookViewModel(
         }
         loaded.forEach { stored[it.id] = it }
         poems.addAll(loaded)
-        keepOneBlankPoemLast()
         isLoaded = true
     }
 
@@ -93,13 +96,9 @@ class BookViewModel(
         val updated = change(poems[index])
         if (updated == poems[index]) return
         poems[index] = updated
-        keepOneBlankPoemLast()
     }
 
-    /**
-     * Finishes the edit of the poem [id]: if it now differs from the version stored, saves it as a
-     * new version. A poem written in the book's blank last page is stored as a new poem.
-     */
+    /** Finishes the edit of the poem [id]: if it now differs from the version stored, saves it as a new version. */
     fun commit(id: String) {
         val poem = poems.firstOrNull { it.id == id } ?: return
         save(poem)
@@ -111,60 +110,81 @@ class BookViewModel(
     }
 
     private fun save(poem: Poem) {
-        val before = stored[poem.id]
-        if (before == null && poem.isBlank) return
-        if (before == poem) return
+        if (stored[poem.id] == poem) return
         stored[poem.id] = poem
         poetry.savePoem(bookId, poem)
     }
 
-    /** Moves the poem to the bin and returns the index of the page to show instead. */
+    /** Moves the poem to the bin, out of every book it is in, and returns the index of the page to show instead. */
     fun deletePoem(id: String): Int {
         val index = poems.indexOfFirst { it.id == id }
         if (index < 0) return 0
         poems.removeAt(index)
-        keepOneBlankPoemLast()
-        if (stored.remove(id) != null) poetry.binPoem(bookId, id)
-        return index.coerceAtMost(poems.lastIndex)
-    }
-
-    /**
-     * Moves the poem to the end of the book [toBookId] and returns the index of the page to show
-     * instead. The poem must already be stored: finish its edit with [commit] first.
-     */
-    fun movePoemToBook(id: String, toBookId: String): Int {
-        val index = poems.indexOfFirst { it.id == id }
-        if (index < 0 || bookId == toBookId || id !in stored) return index.coerceAtLeast(0)
-        poems.removeAt(index)
         stored.remove(id)
-        keepOneBlankPoemLast()
-        poetry.movePoem(id, toBookId)
+        poetry.binPoem(id)
         return index.coerceAtMost(poems.lastIndex)
     }
 
-    /**
-     * Moves the poem at page [from] to page [to]. The blank poem always stays last, so neither
-     * index may be that page.
-     */
+    /** Moves the poem at page [from] to page [to]. */
     fun movePoem(from: Int, to: Int) {
-        val movable = 0 until poems.lastIndex
+        val movable = poems.indices
         if (from == to || from !in movable || to !in movable) return
         poems.add(to, poems.removeAt(from))
-        poetry.reorder(bookId, poems.map { it.id }.filter { it in stored })
+        poetry.reorder(bookId, poems.map { it.id })
     }
 
-    /** True if the poem has been written to the database, so it has a history and a notepad. */
-    fun isStored(id: String) = id in stored
+    // --- Tags ---
+
+    /** Starts choosing the tags of the poem [id]. Finish its edit with [commit] first. */
+    fun openTags(id: String) {
+        taggedPoemId = id
+        selectedTagIds = emptySet()
+        viewModelScope.launch {
+            val tagged = poetry.bookIdsOf(id)
+            if (taggedPoemId == id) selectedTagIds = tagged
+        }
+    }
+
+    /** Adds the tag of the book to the poem being tagged if it hasn't it, takes it away if it has. */
+    fun toggleTag(tagId: String) {
+        val id = taggedPoemId ?: return
+        setTags(id, if (tagId in selectedTagIds) selectedTagIds - tagId else selectedTagIds + tagId)
+    }
+
+    /** Makes a new book called [name] and gives the poem being tagged its tag; an existing book of that name is just tagged. */
+    fun createTag(name: String) {
+        val id = taggedPoemId ?: return
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        val existing = books.firstOrNull { it.name.equals(trimmed, ignoreCase = true) }
+        if (existing != null) {
+            setTags(id, selectedTagIds + existing.id)
+            return
+        }
+        viewModelScope.launch {
+            val created = poetry.createBook(trimmed) ?: return@launch
+            if (taggedPoemId == id) setTags(id, selectedTagIds + created.id)
+        }
+    }
+
+    private fun setTags(poemId: String, tagIds: Set<String>) {
+        selectedTagIds = tagIds
+        poetry.setBooks(poemId, tagIds)
+    }
 
     /**
-     * Makes sure the book ends with exactly one blank poem: starting to write in it adds a fresh
-     * one after it, and emptying a poem at the end doesn't leave two blanks behind.
+     * Finishes choosing tags. If the poem no longer has the tag of this book it leaves the book, and
+     * this returns the index of the page to show instead; otherwise null.
      */
-    private fun keepOneBlankPoemLast() {
-        val fixed = withOneBlankLast(poems) { Poem(id = newId()) }
-        // Only the end changes, so touch only the end and leave the other pages alone.
-        if (fixed.size > poems.size) poems.add(fixed.last())
-        while (poems.size > fixed.size) poems.removeAt(poems.lastIndex)
+    fun closeTags(): Int? {
+        val id = taggedPoemId ?: return null
+        taggedPoemId = null
+        if (bookId in selectedTagIds) return null
+        val index = poems.indexOfFirst { it.id == id }
+        if (index < 0) return null
+        poems.removeAt(index)
+        stored.remove(id)
+        return index.coerceAtMost(poems.lastIndex)
     }
 
     // --- Notepad and history: kept in memory by the repository, which the history page shares ---
@@ -191,6 +211,4 @@ class BookViewModel(
     override fun onCleared() {
         commitAll()
     }
-
-    private fun newId() = UUID.randomUUID().toString()
 }

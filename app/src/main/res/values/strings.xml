@@ -12,9 +12,12 @@
     <string name="delete_poem">Delete poem</string>
     <string name="delete_poem_title">Delete this poem?</string>
     <string name="delete_poem_message">Are you sure you want to delete it? Deleted poems go to the bin first, where you can restore them or delete them for good (Settings → Bin).</string>
-    <string name="move_poem">Move to another book</string>
-    <string name="move_poem_title">Move to which book?</string>
-    <string name="move_poem_no_books">There are no other books to move it to.</string>
+    <string name="edit_tags">Tags</string>
+    <string name="edit_tags_title">Which books is it in?</string>
+    <string name="tags">Tags: the books this poem is in</string>
+    <string name="new_tag_hint">New tag</string>
+    <string name="add_tag">Add</string>
+    <string name="save">Save</string>
     <string name="search">Search</string>
     <string name="search_hint">Search poems</string>
     <string name="search_no_results">No poems match.</string>
@@ -65,7 +68,7 @@
 
     <string name="bookshelf">Bookshelf</string>
     <string name="misc_book">Misc</string>
-    <string name="new_book">New book</string>
+    <string name="new_poem">New poem</string>
     <string name="book_name">Book name</string>
     <string name="new_book_failed">Something went wrong. Please try again.</string>
     <string name="sort_books">Sort books</string>
@@ -74,8 +77,8 @@
     <string name="delete_book">Delete book</string>
     <string name="delete_book_title">Delete %1$s?</string>
     <plurals name="delete_book_message">
-        <item quantity="one">Are you sure you want to delete it? The book and its %d poem go to the bin first, where you can restore them or delete them for good (Settings → Bin).</item>
-        <item quantity="other">Are you sure you want to delete it? The book and its %d poems go to the bin first, where you can restore them or delete them for good (Settings → Bin).</item>
+        <item quantity="one">Are you sure you want to delete it? The book goes to the bin first, where you can restore it or delete it for good (Settings → Bin). Its %d poem stays, and so do the other books it is in.</item>
+        <item quantity="other">Are you sure you want to delete it? The book goes to the bin first, where you can restore it or delete it for good (Settings → Bin). Its %d poems stay, and so do the other books they are in.</item>
     </plurals>
     <string name="create">Create</string>
     <string name="book_colour">Cover colour</string>
@@ -86,7 +89,7 @@
     </plurals>
 
     <string name="import_title">Import</string>
-    <string name="import_description">Copy poems from a folder into the app, once. Every folder inside it becomes a book, and each text file in a book folder becomes a poem. The app doesn\'t keep the folder or change it afterwards.</string>
+    <string name="import_description">Copy poems from a folder into the app, once. Every folder inside it becomes a book (a tag), and each text file in a book folder becomes a poem. The app doesn\'t keep the folder or change it afterwards.</string>
     <string name="import_choose_folder">Choose folder to import</string>
     <string name="importing">Importing…</string>
     <string name="import_failed">That folder couldn\'t be read. Please choose another one.</string>
@@ -102,6 +105,6 @@
     <string name="restore">Restore</string>
     <string name="delete_forever">Delete forever</string>
     <string name="delete_forever_poem_message">This wipes the poem and all of its history and notes. It can\'t be undone.</string>
-    <string name="delete_forever_book_message">This wipes the book, all of its poems and their history and notes. It can\'t be undone.</string>
+    <string name="delete_forever_book_message">This wipes the book. Its poems stay, without this tag. It can\'t be undone.</string>
     <string name="bin_item_gone">This is no longer in the bin.</string>
 </resources>

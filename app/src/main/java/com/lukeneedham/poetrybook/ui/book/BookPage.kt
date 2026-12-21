@@ -50,7 +50,8 @@ import org.koin.core.parameter.parametersOf
 
 /**
  * One book of poems, which you swipe or tap through, with a contents sheet dropping from the top.
- * Its first page is a generated contents page. The book always ends with a blank poem, ready to be written.
+ * Its first page is a generated contents page. A poem is in the book if it has the book's tag, and
+ * tags are chosen from a poem's edit toolbar; new poems are written from the bookshelf.
  *
  * @param bookId the book to read.
  * @param poemToShow a poem of the book to open on, once, or null.
@@ -77,10 +78,11 @@ fun BookPage(
     BookPageContent(
         poems = viewModel.poems,
         currentBookId = bookId,
-        shelfBooks = viewModel.shelfBooks,
+        tags = viewModel.tags,
+        taggedPoemId = viewModel.taggedPoemId,
+        selectedTagIds = viewModel.selectedTagIds,
         poemToShow = viewModel.poemToShow,
         onPoemShown = viewModel::poemShown,
-        isStored = viewModel::isStored,
         loadedHistory = viewModel::loadedHistory,
         loadedNotes = viewModel::loadedNotes,
         trackHistory = viewModel::trackHistory,
@@ -91,7 +93,10 @@ fun BookPage(
         onTitleChange = viewModel::updateTitle,
         onBodyChange = viewModel::updateBody,
         onMovePoem = viewModel::movePoem,
-        onMovePoemToBook = viewModel::movePoemToBook,
+        onOpenTags = viewModel::openTags,
+        onToggleTag = viewModel::toggleTag,
+        onCreateTag = viewModel::createTag,
+        onCloseTags = viewModel::closeTags,
         onDeletePoem = viewModel::deletePoem,
         onOpenShelf = onOpenShelf,
         onOpenVersion = { poemId, createdAt ->

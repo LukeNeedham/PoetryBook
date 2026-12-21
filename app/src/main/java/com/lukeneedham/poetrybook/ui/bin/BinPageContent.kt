@@ -84,8 +84,8 @@ internal fun BinPageContent(
             poems.forEach { poem ->
                 BinRow(
                     title = poem.title.ifBlank { stringResource(R.string.untitled) },
-                    subtitle = stringResource(R.string.bin_poem_from, poem.bookName) +
-                        " · " + formatTimestamp(poem.deletedAt),
+                    subtitle = (if (poem.bookName.isBlank()) "" else stringResource(R.string.bin_poem_from, poem.bookName) + " · ") +
+                        formatTimestamp(poem.deletedAt),
                     onClick = { onOpenPoem(poem.id) },
                 )
             }

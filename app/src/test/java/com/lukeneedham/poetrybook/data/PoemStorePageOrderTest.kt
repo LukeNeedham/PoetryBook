@@ -29,7 +29,7 @@ class PoemStorePageOrderTest : DatabaseTestBase() {
         val book = newBook()
         writeAll(book, 3)
         val p = write(book, "next")
-        assertEquals(3, db.poemDao().poem(p.id)!!.position)
+        assertEquals(3, pageOf(p.id))
     }
 
     @Test
@@ -40,7 +40,7 @@ class PoemStorePageOrderTest : DatabaseTestBase() {
             clock += 1_000
             store.save(book, ps[1].copy(body = "edit $it"))
         }
-        assertEquals(1, db.poemDao().poem(ps[1].id)!!.position)
+        assertEquals(1, pageOf(ps[1].id))
         assertEquals(range(4), pages(book))
     }
 
@@ -161,10 +161,10 @@ class PoemStorePageOrderTest : DatabaseTestBase() {
     fun `binned poems in the list are ignored and stay binned without a page`() = test {
         val book = newBook()
         val ps = writeAll(book, 4)
-        store.binPoem(book, ps[1].id)
+        store.binPoem(ps[1].id)
         store.reorder(book, listOf(ps[3].id, ps[1].id, ps[0].id))
         assertEquals(listOf("P3", "P0", "P2"), titles(book))
-        assertNull(db.poemDao().poem(ps[1].id)!!.position)
+        assertNull(pageOf(ps[1].id))
         assertEquals(range(3), pages(book))
     }
 
@@ -249,7 +249,7 @@ class PoemStorePageOrderTest : DatabaseTestBase() {
         val book = newBook()
         val ps = writeAll(book, 5)
         store.reorder(book, listOf(ps[4].id, ps[3].id, ps[2].id, ps[1].id, ps[0].id))
-        store.binPoem(book, ps[2].id)
+        store.binPoem(ps[2].id)
         assertEquals(listOf("P4", "P3", "P1", "P0"), titles(book))
         store.restorePoem(ps[2].id)
         assertEquals(listOf("P4", "P3", "P1", "P0", "P2"), titles(book))
@@ -260,7 +260,7 @@ class PoemStorePageOrderTest : DatabaseTestBase() {
     fun `reordering after a restore treats the restored poem like any other`() = test {
         val book = newBook()
         val ps = writeAll(book, 4)
-        store.binPoem(book, ps[0].id)
+        store.binPoem(ps[0].id)
         store.restorePoem(ps[0].id)
         store.reorder(book, listOf(ps[0].id))
         assertEquals(listOf("P0", "P1", "P2", "P3"), titles(book))
@@ -271,11 +271,11 @@ class PoemStorePageOrderTest : DatabaseTestBase() {
     fun `adding a poem after binning reuses the freed page range`() = test {
         val book = newBook()
         val ps = writeAll(book, 3)
-        store.binPoem(book, ps[0].id)
-        store.binPoem(book, ps[1].id)
+        store.binPoem(ps[0].id)
+        store.binPoem(ps[1].id)
         val p = write(book, "new")
         assertEquals(listOf("P2", "new"), titles(book))
-        assertEquals(1, db.poemDao().poem(p.id)!!.position)
+        assertEquals(1, pageOf(p.id))
     }
 
     @Test
@@ -290,7 +290,7 @@ class PoemStorePageOrderTest : DatabaseTestBase() {
                 0 -> live += write(book, "N${counter++}")
                 1 -> if (live.isNotEmpty()) {
                     val p = live.removeAt(random.nextInt(live.size))
-                    store.binPoem(book, p.id)
+                    store.binPoem(p.id)
                     binned += p
                 }
                 2 -> if (binned.isNotEmpty()) {

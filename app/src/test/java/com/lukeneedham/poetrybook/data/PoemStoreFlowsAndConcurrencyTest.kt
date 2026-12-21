@@ -70,11 +70,11 @@ class PoemStoreFlowsAndConcurrencyTest : DatabaseTestBase() {
 
             val p = write(book, "A")
             watch.await { it.single().poemCount == 1 }
-            store.binPoem(book, p.id)
+            store.binPoem(p.id)
             watch.await { it.single().poemCount == 0 }
             store.restorePoem(p.id)
             watch.await { it.single().poemCount == 1 }
-            store.binPoem(book, p.id)
+            store.binPoem(p.id)
             store.deletePoemForever(p.id)
             watch.await { it.single().poemCount == 0 }
             watch.stop()
@@ -121,9 +121,9 @@ class PoemStoreFlowsAndConcurrencyTest : DatabaseTestBase() {
             val watch = Watch(this, store.observeBinPoems())
             watch.await { it.isEmpty() }
 
-            store.binPoem(book, a.id)
+            store.binPoem(a.id)
             watch.await { it.map { p -> p.id } == listOf(a.id) }
-            store.binPoem(book, b.id)
+            store.binPoem(b.id)
             watch.await { it.size == 2 }
             store.restorePoem(a.id)
             watch.await { it.map { p -> p.id } == listOf(b.id) }
@@ -169,7 +169,7 @@ class PoemStoreFlowsAndConcurrencyTest : DatabaseTestBase() {
             val a = write(book, "A")
             val watch = Watch(this, store.observeHistory(a.id))
             watch.await { it.size == 1 }
-            store.binPoem(book, a.id)
+            store.binPoem(a.id)
             store.deletePoemForever(a.id)
             watch.await { it.isEmpty() }
             watch.stop()
@@ -211,7 +211,7 @@ class PoemStoreFlowsAndConcurrencyTest : DatabaseTestBase() {
         val ps = List(30) { write(book, "P$it") }
         coroutineScope {
             ps.filterIndexed { i, _ -> i % 2 == 0 }.map { p ->
-                async(Dispatchers.Default) { store.binPoem(book, p.id) }
+                async(Dispatchers.Default) { store.binPoem(p.id) }
             }.awaitAll()
         }
         assertEquals(15, ids(book).size)
@@ -223,10 +223,10 @@ class PoemStoreFlowsAndConcurrencyTest : DatabaseTestBase() {
     fun `binning and restoring at the same time keeps pages complete and loses no poem`() = test {
         val book = newBook()
         val ps = List(20) { write(book, "P$it") }
-        ps.take(10).forEach { store.binPoem(book, it.id) }
+        ps.take(10).forEach { store.binPoem(it.id) }
         coroutineScope {
             val restores = ps.take(10).map { p -> async(Dispatchers.Default) { store.restorePoem(p.id) } }
-            val bins = ps.drop(10).take(5).map { p -> async(Dispatchers.Default) { store.binPoem(book, p.id) } }
+            val bins = ps.drop(10).take(5).map { p -> async(Dispatchers.Default) { store.binPoem(p.id) } }
             (restores + bins).awaitAll()
         }
         val live = ids(book)
@@ -277,13 +277,13 @@ class PoemStoreFlowsAndConcurrencyTest : DatabaseTestBase() {
         val book = newBook()
         val ps = List(30) { write(book, "P$it") }
         coroutineScope {
-            val writer = async(Dispatchers.Default) { ps.forEach { store.binPoem(book, it.id) } }
+            val writer = async(Dispatchers.Default) { ps.forEach { store.binPoem(it.id) } }
             val reader = async(Dispatchers.Default) {
                 repeat(300) {
                     // One query = one snapshot: the live pages must always be exactly 0..count-1.
                     db.openHelper.readableDatabase.query(
                         "SELECT COUNT(*), COUNT(DISTINCT position), COALESCE(MIN(position), 0), COALESCE(MAX(position), -1) " +
-                            "FROM poems WHERE deletedAt IS NULL",
+                            "FROM poem_books WHERE position IS NOT NULL",
                     ).use { c ->
                         c.moveToFirst()
                         val count = c.getInt(0)

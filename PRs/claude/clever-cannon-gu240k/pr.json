@@ -1,0 +1,19 @@
+{
+  "type": "llm",
+  "session": "https://claude.ai/code/session_011Hqj243MLJyyGw3LUKm8UJ",
+  "description": "A poem no longer belongs to a single book: a book is now a tag, and a poem is in every book that has its tag.\n\n- **Shelf:** the first tile is always a *New poem* book, which opens the new edit-poem page. Books are no longer made on the shelf; the *new book* tile is gone. Long-pressing a cover still renames and recolours it.\n- **Edit-poem page** (`Route.EditPoem`, `EditPoemPage` / `EditPoemPageContent` / `EditPoemViewModel`): a title and text on paper, and below them the poem's tags: every book as a chip to tap, plus a field to write a **new tag**, which makes a new book. Saving, or going back, saves the poem as a new version if its text changed, with exactly those tags, and returns to where you came from (the shelf).\n- **Book page:** a book shows the poems that have its tag. There is no longer a blank *untitled* page at its end. The *move to another book* button on a poem's edit toolbar is now a *tags* button that opens the same chooser, and a poem that loses this book's tag leaves it. Deleting a poem bins it out of every book. Reordering is per book: a poem has its own page in each book it is in.\n- **Search:** a poem in no book is found too, and opens on the edit-poem page.\n- **Bin:** a deleted poem lists all the books it was in. Deleting a book (to the bin, or for good) no longer deletes its poems: they stay, without that tag.\n- **Database v2:** new `poem_books` table (poem, book, page); `poems` lost `bookId` and `position`. `Migration1To2` keeps every poem, version, note and page (each poem keeps its one book and its page), and `Migration1To2Test` proves it. `docs/database.md` is updated.\n\nThe wishlist item `wishlist/i-would-like-a-poem-to.md` is implemented and deleted. The Kotlin was not compiled here, so the build on CI is the test; `app/schemas/.../2.json` was written by hand with a placeholder identity hash, to be corrected from the CI test output.",
+  "testing": [
+    "Open the app with poems from an earlier version and check that every book still shows its poems in the same order.",
+    "On the shelf, check that the first tile is *New poem* and that there is no *new book* tile at the end.",
+    "Tap *New poem*, write a title and text, tap two existing books in the tag chips, and tap the check mark. Check that you are back on the shelf and that both books now count the new poem.",
+    "Tap *New poem*, type a new name in the tag field, tap *Add*, and save. Check that a new book with that name is on the shelf holding the poem.",
+    "Tap *New poem* and go back without writing anything. Check that nothing was added.",
+    "Open a book and check that its last page is a poem, not a blank untitled page, and that an empty book shows only the contents page.",
+    "In a book, tap the pencil on a poem and tap the tag button in the bottom toolbar. Remove this book's tag and tap Done. Check that the poem leaves this book and is still in its other books.",
+    "Open a poem that is in two books and edit its text. Check that the new text shows in both books.",
+    "Reorder the poems of one book from the contents sheet. Check that the order of the other book it shares a poem with does not change.",
+    "Delete a poem that is in two books. Check that it is gone from both, and that it is in the bin (Settings → Bin) with both book names. Restore it and check that it is the last page of both books.",
+    "Delete a book, then delete it for good from the bin. Check that its poems are still found by the search.",
+    "Search for a poem that is in no book and open the result. Check that it opens on the edit-poem page and that you can give it tags."
+  ]
+}

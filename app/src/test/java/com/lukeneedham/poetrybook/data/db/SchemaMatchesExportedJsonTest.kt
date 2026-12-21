@@ -113,9 +113,9 @@ class SchemaMatchesExportedJsonTest : DatabaseTestBase() {
     }
 
     @Test
-    fun `the exported entities are exactly the three tables`() {
+    fun `the exported entities are exactly the four tables`() {
         val names = json(currentVersion).getJSONArray("entities").map { it.getString("tableName") }
-        assertEquals(listOf("books", "poem_versions", "poems"), names.sorted())
+        assertEquals(listOf("books", "poem_books", "poem_versions", "poems"), names.sorted())
     }
 
     @Test

@@ -63,7 +63,7 @@ fun PoemPage(
     editing: Boolean,
     focusSignal: Int = 0,
     onDelete: (() -> Unit)? = null,
-    onMove: (() -> Unit)? = null,
+    onEditTags: (() -> Unit)? = null,
     onTitleChange: (String) -> Unit,
     onBodyChange: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -222,8 +222,8 @@ fun PoemPage(
 
             if (editing) {
                 // Actions on the poem belong to editing, and sit here so the top toolbar never changes.
-                if (onDelete != null || onMove != null) {
-                    EditToolbar(onDelete = onDelete, onMove = onMove)
+                if (onDelete != null || onEditTags != null) {
+                    EditToolbar(onDelete = onDelete, onEditTags = onEditTags)
                 }
             } else {
                 Text(
@@ -241,7 +241,7 @@ fun PoemPage(
 
 /** The second toolbar, along the bottom while a poem is being edited: actions on the poem itself. */
 @Composable
-private fun EditToolbar(onDelete: (() -> Unit)?, onMove: (() -> Unit)?) {
+private fun EditToolbar(onDelete: (() -> Unit)?, onEditTags: (() -> Unit)?) {
     val colors = AppTheme.current.colors
     Column(Modifier.fillMaxWidth()) {
         HorizontalDivider(color = colors.paper.faintText.copy(alpha = 0.25f))
@@ -259,11 +259,11 @@ private fun EditToolbar(onDelete: (() -> Unit)?, onMove: (() -> Unit)?) {
                     )
                 }
             }
-            if (onMove != null) {
-                IconButton(onClick = onMove) {
+            if (onEditTags != null) {
+                IconButton(onClick = onEditTags) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_move),
-                        contentDescription = stringResource(R.string.move_poem),
+                        painter = painterResource(R.drawable.ic_tag),
+                        contentDescription = stringResource(R.string.edit_tags),
                         tint = colors.paper.accent,
                     )
                 }

@@ -108,7 +108,7 @@ class PoemStoreImportTest : DatabaseTestBase() {
     fun `imported poems behave like any other afterwards`() = test {
         val id = store.importBook("B", null, imported("A", "B", "C"), 0)
         val (a, b, c) = ids(id)
-        store.binPoem(id, b)
+        store.binPoem(b)
         assertEquals(listOf("A", "C"), titles(id))
         store.restorePoem(b)
         assertEquals(listOf("A", "C", "B"), titles(id))
