@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import com.lukeneedham.poetrybook.data.Book
 import com.lukeneedham.poetrybook.data.Poem
 import com.lukeneedham.poetrybook.data.PoetryRepository
+import com.lukeneedham.poetrybook.data.db.OtherBookId
+import com.lukeneedham.poetrybook.data.db.OtherBookName
 import com.lukeneedham.poetrybook.data.sortedFor
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -36,7 +38,8 @@ class EditPoemViewModel(
             loadFailed = loadFailed,
             title = title,
             body = body,
-            tags = books.sortedFor(poetry.settings.bookSort),
+            // Other isn't chosen: a poem with no other tag is in it.
+            tags = books.filter { !it.isOther }.sortedFor(poetry.settings.bookSort),
             selectedTagIds = selectedTagIds,
         )
 
@@ -53,7 +56,7 @@ class EditPoemViewModel(
         }
         title = poem.title
         body = poem.body
-        selectedTagIds = poetry.bookIdsOf(poemId)
+        selectedTagIds = poetry.bookIdsOf(poemId) - OtherBookId
         isLoaded = true
     }
 
@@ -73,8 +76,8 @@ class EditPoemViewModel(
     /** Makes a new book called [name] and gives the poem its tag; an existing book of that name is just tagged. */
     fun createTag(name: String) {
         val trimmed = name.trim()
-        if (trimmed.isEmpty()) return
-        val existing = books.firstOrNull { it.name.equals(trimmed, ignoreCase = true) }
+        if (trimmed.isEmpty() || trimmed.equals(OtherBookName, ignoreCase = true)) return
+        val existing = books.firstOrNull { !it.isOther && it.name.equals(trimmed, ignoreCase = true) }
         if (existing != null) {
             selectedTagIds = selectedTagIds + existing.id
             return

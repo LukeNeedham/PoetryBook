@@ -12,6 +12,8 @@ import com.lukeneedham.poetrybook.data.HistoryList
 import com.lukeneedham.poetrybook.data.HistoryRepository
 import com.lukeneedham.poetrybook.data.Poem
 import com.lukeneedham.poetrybook.data.PoetryRepository
+import com.lukeneedham.poetrybook.data.db.OtherBookId
+import com.lukeneedham.poetrybook.data.db.OtherBookName
 import com.lukeneedham.poetrybook.data.sortedFor
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -48,7 +50,7 @@ class BookViewModel(
 
     /** [books] in the order the bookshelf shows them. */
     val tags: List<Book>
-        get() = books.sortedFor(poetry.settings.bookSort)
+        get() = books.filter { !it.isOther }.sortedFor(poetry.settings.bookSort)
 
     /** The poem whose tags are being chosen, or null. */
     var taggedPoemId: String? by mutableStateOf(null)
@@ -140,7 +142,7 @@ class BookViewModel(
         taggedPoemId = id
         selectedTagIds = emptySet()
         viewModelScope.launch {
-            val tagged = poetry.bookIdsOf(id)
+            val tagged = poetry.bookIdsOf(id) - OtherBookId
             if (taggedPoemId == id) selectedTagIds = tagged
         }
     }
@@ -155,8 +157,8 @@ class BookViewModel(
     fun createTag(name: String) {
         val id = taggedPoemId ?: return
         val trimmed = name.trim()
-        if (trimmed.isEmpty()) return
-        val existing = books.firstOrNull { it.name.equals(trimmed, ignoreCase = true) }
+        if (trimmed.isEmpty() || trimmed.equals(OtherBookName, ignoreCase = true)) return
+        val existing = books.firstOrNull { !it.isOther && it.name.equals(trimmed, ignoreCase = true) }
         if (existing != null) {
             setTags(id, selectedTagIds + existing.id)
             return
@@ -179,7 +181,9 @@ class BookViewModel(
     fun closeTags(): Int? {
         val id = taggedPoemId ?: return null
         taggedPoemId = null
-        if (bookId in selectedTagIds) return null
+        // The poem stays in Other exactly while it has no other tag.
+        val stays = if (bookId == OtherBookId) selectedTagIds.isEmpty() else bookId in selectedTagIds
+        if (stays) return null
         val index = poems.indexOfFirst { it.id == id }
         if (index < 0) return null
         poems.removeAt(index)

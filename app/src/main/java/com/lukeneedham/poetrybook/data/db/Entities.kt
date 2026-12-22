@@ -8,6 +8,12 @@ import androidx.room.PrimaryKey
 // The schema, its relations and the reasons for them are written up in docs/database.md.
 // Timestamps are epoch milliseconds (UTC). Ids are random UUID strings generated in the app.
 
+/** The id of the book called Other, which holds every poem that has no other tag. See [BookEntity]. */
+const val OtherBookId = "other"
+
+/** The name of the book [OtherBookId]. */
+const val OtherBookName = "Other"
+
 /**
  * A book on the shelf.
  *
@@ -18,6 +24,10 @@ import androidx.room.PrimaryKey
  *   Its poems are not touched when it is binned, so restoring the book brings back exactly what was in it.
  *
  * A book is a tag: the poems in it are the poems that have it ([PoemBookEntity]).
+ *
+ * One book is special: [OtherBookId], called [OtherBookName]. A poem is never without a tag: a poem
+ * with no other tag has this one, and loses it as soon as it gets another. It is made when the first
+ * poem needs it, can't be binned or deleted, and is on the shelf only while a live poem has it.
  *
  * Book names are not unique: two books may share a name.
  */

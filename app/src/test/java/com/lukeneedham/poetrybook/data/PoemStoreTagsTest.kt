@@ -1,8 +1,8 @@
 package com.lukeneedham.poetrybook.data
 
+import com.lukeneedham.poetrybook.data.db.OtherBookId
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -26,18 +26,99 @@ class PoemStoreTagsTest : DatabaseTestBase() {
     }
 
     @Test
-    fun `a poem can be saved with no tags and is in no book`() = test {
+    fun `a poem saved with no tags is in Other, which shows on the shelf`() = test {
         val one = newBook("One")
         val poem = Poem(newId(), "Loose", "text")
 
         store.savePoem(poem, emptySet())
 
-        assertEquals(emptySet<String>(), store.bookIdsOf(poem.id))
+        assertEquals(setOf(OtherBookId), store.bookIdsOf(poem.id))
         assertEquals(poem, store.poem(poem.id))
         assertTrue(titles(one).isEmpty())
-        val found = store.searchablePoems().single()
-        assertNull(found.bookId)
-        assertEquals("", found.bookName)
+        assertEquals(listOf("Loose"), titles(OtherBookId))
+        assertEquals(setOf(one, OtherBookId), store.observeBooks().first().map { it.id }.toSet())
+        assertEquals("Other", store.observeBooks().first().single { it.id == OtherBookId }.name)
+    }
+
+    @Test
+    fun `Other is not on the shelf while no poem is in it`() = test {
+        newBook("One")
+        assertTrue(store.observeBooks().first().none { it.id == OtherBookId })
+
+        val poem = Poem(newId(), "Loose", "text")
+        store.savePoem(poem, emptySet())
+        store.setBooks(poem.id, setOf(newBook("Two")))
+
+        assertTrue(store.observeBooks().first().none { it.id == OtherBookId })
+        assertTrue(titles(OtherBookId).isEmpty())
+    }
+
+    @Test
+    fun `a poem that gets a tag leaves Other and one that loses its last tag goes to Other`() = test {
+        val one = newBook("One")
+        val a = write(one, "A"); val b = write(one, "B")
+
+        store.setBooks(a.id, emptySet())
+        assertEquals(setOf(OtherBookId), store.bookIdsOf(a.id))
+        assertEquals(listOf("B"), titles(one))
+        assertEquals(range(1), pages(one))
+
+        store.setBooks(a.id, setOf(one))
+        assertEquals(setOf(one), store.bookIdsOf(a.id))
+        assertTrue(titles(OtherBookId).isEmpty())
+        assertEquals(listOf("B", "A"), titles(one))
+        assertEquals(setOf(one), store.bookIdsOf(b.id))
+    }
+
+    @Test
+    fun `asking for Other as a tag changes nothing about the rule`() = test {
+        val one = newBook("One")
+        val a = write(one, "A")
+
+        store.setBooks(a.id, setOf(one, OtherBookId))
+
+        assertEquals(setOf(one), store.bookIdsOf(a.id))
+    }
+
+    @Test
+    fun `deleting a book for good sends the poems that had only its tag to Other`() = test {
+        val one = newBook("One"); val two = newBook("Two")
+        val onlyOne = write(one, "Only one")
+        val both = Poem(newId(), "Both", "text")
+        store.savePoem(both, setOf(one, two))
+        store.binBook(one)
+
+        store.deleteBookForever(one)
+
+        assertEquals(setOf(OtherBookId), store.bookIdsOf(onlyOne.id))
+        assertEquals(setOf(two), store.bookIdsOf(both.id))
+        assertEquals(listOf("Only one"), titles(OtherBookId))
+    }
+
+    @Test
+    fun `Other can be neither binned nor deleted`() = test {
+        val poem = Poem(newId(), "Loose", "text")
+        store.savePoem(poem, emptySet())
+
+        store.binBook(OtherBookId)
+        store.deleteBookForever(OtherBookId)
+
+        assertEquals(listOf(OtherBookId), store.observeBooks().first().map { it.id })
+        assertTrue(store.observeBinBooks().first().isEmpty())
+        assertEquals(listOf("Loose"), titles(OtherBookId))
+    }
+
+    @Test
+    fun `a binned poem with no other tag comes back to Other`() = test {
+        val poem = Poem(newId(), "Loose", "text")
+        store.savePoem(poem, emptySet())
+
+        store.binPoem(poem.id)
+        assertTrue(store.observeBooks().first().isEmpty())
+
+        store.restorePoem(poem.id)
+        assertEquals(listOf("Loose"), titles(OtherBookId))
+        assertEquals(range(1), pages(OtherBookId))
     }
 
     @Test

@@ -193,7 +193,9 @@ internal fun ShelfPageContent(
                         placeholder = stringResource(R.string.book_name),
                         viewportHeight = { gridState.layoutInfo.viewportSize.height },
                         initialColor = coverColor(book),
-                        onDelete = { deleting = book },
+                        // Other holds the poems with no tag, so it only gets a colour and can't be deleted.
+                        nameEditable = !book.isOther,
+                        onDelete = if (book.isOther) null else ({ deleting = book }),
                         failed = failed,
                         onConfirm = { name, color, onDone ->
                             failed = false

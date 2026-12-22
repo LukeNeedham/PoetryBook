@@ -1,6 +1,7 @@
 package com.lukeneedham.poetrybook.data
 
 import kotlinx.coroutines.flow.first
+import com.lukeneedham.poetrybook.data.db.OtherBookId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -476,7 +477,8 @@ class PoemStoreBinTest : DatabaseTestBase() {
         store.deleteBookForever(id)
 
         assertTrue(binBooks().isEmpty())
-        assertTrue(shelf().isEmpty())
+        // The live poem is left with no tag, so it is in Other, which is then on the shelf.
+        assertEquals(listOf(OtherBookId), shelf().map { it.id })
         // A book is only a tag: its poems and their history stay.
         assertNotNull(db.poemDao().poem(a.id))
         assertNotNull(db.poemDao().poem(b.id))
@@ -511,8 +513,8 @@ class PoemStoreBinTest : DatabaseTestBase() {
         val id = store.createBook("A", 0).id
         write(id, "A")
         store.deleteBookForever(id)
-        assertTrue(shelf().isEmpty())
-        assertNull(db.bookDao().observeShelf().first().firstOrNull())
+        assertEquals(listOf(OtherBookId), shelf().map { it.id })
+        assertTrue(shelf().none { it.name == "A" })
     }
 
     @Test

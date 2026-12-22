@@ -1,5 +1,6 @@
 package com.lukeneedham.poetrybook.data
 
+import com.lukeneedham.poetrybook.data.db.OtherBookId
 import com.lukeneedham.poetrybook.data.db.PoemBookEntity
 import com.lukeneedham.poetrybook.data.db.PoemEntity
 import kotlinx.coroutines.flow.first
@@ -368,7 +369,7 @@ class PoemStoreTest : DatabaseTestBase() {
         assertNotNull(db.poemDao().poem(a.id))
         assertNotNull(db.poemDao().poem(b.id))
         assertNotNull(store.version(a.id, version.createdAt))
-        assertTrue(store.bookIdsOf(a.id).isEmpty())
+        assertEquals(setOf(OtherBookId), store.bookIdsOf(a.id))
         assertEquals(listOf(b.id), store.observeBinPoems().first().map { it.id })
     }
 

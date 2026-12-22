@@ -3,6 +3,8 @@ package com.lukeneedham.poetrybook.data
 import androidx.room.withTransaction
 import com.lukeneedham.poetrybook.data.db.BookEntity
 import com.lukeneedham.poetrybook.data.db.BookRow
+import com.lukeneedham.poetrybook.data.db.OtherBookId
+import com.lukeneedham.poetrybook.data.db.OtherBookName
 import com.lukeneedham.poetrybook.data.db.PoemBookEntity
 import com.lukeneedham.poetrybook.data.db.PoemEntity
 import com.lukeneedham.poetrybook.data.db.PoemVersionEntity
@@ -67,6 +69,7 @@ class PoemStore(
         val placed = poems.placements(poem.id).any { it.bookId == bookId }
         if (!wrote && placed) return@withTransaction false
         if (!placed) poems.insert(PoemBookEntity(poem.id, bookId, position = poems.count(bookId)))
+        keepOtherTagRight(poem.id, at)
         if (wrote) touchBooksOf(poem.id, at) else books.touch(bookId, at)
         wrote
     }
@@ -85,7 +88,8 @@ class PoemStore(
 
     /**
      * Makes [bookIds] the poem's tags, exactly. A book it is added to takes it as the last page;
-     * a book it leaves closes the gap it leaves.
+     * a book it leaves closes the gap it leaves. The book Other isn't chosen: a poem is in it
+     * exactly when it has no other tag, so an empty [bookIds] puts the poem in Other.
      */
     suspend fun setBooks(poemId: String, bookIds: Set<String>) = db.withTransaction {
         setBooksInTransaction(poemId, bookIds, now())
@@ -94,17 +98,40 @@ class PoemStore(
     private suspend fun setBooksInTransaction(poemId: String, bookIds: Set<String>, at: Long) {
         val poem = poems.poem(poemId) ?: return
         val existing = poems.placements(poemId)
-        existing.filter { it.bookId !in bookIds }.forEach { placement ->
+        val wanted = bookIds - OtherBookId
+        existing.filter { it.bookId != OtherBookId && it.bookId !in wanted }.forEach { placement ->
             poems.removePlacement(poemId, placement.bookId)
             val page = placement.position
             if (page != null) closeGap(placement.bookId, page)
             books.touch(placement.bookId, at)
         }
         val existingIds = existing.map { it.bookId }.toSet()
-        (bookIds - existingIds).forEach { bookId ->
+        (wanted - existingIds).forEach { bookId ->
             val page = if (poem.deletedAt == null) poems.count(bookId) else null
             poems.insert(PoemBookEntity(poemId, bookId, page))
             books.touch(bookId, at)
+        }
+        keepOtherTagRight(poemId, at)
+    }
+
+    /**
+     * Keeps the rule that a poem is never without a tag: a poem with no tag but Other has only
+     * Other, and a poem with none at all is put in Other, which is made if it isn't there yet.
+     */
+    private suspend fun keepOtherTagRight(poemId: String, at: Long) {
+        val poem = poems.poem(poemId) ?: return
+        val placements = poems.placements(poemId)
+        val other = placements.firstOrNull { it.bookId == OtherBookId }
+        val hasRealTag = placements.any { it.bookId != OtherBookId }
+        if (!hasRealTag && other == null) {
+            if (books.count(OtherBookId) == 0) books.insert(BookEntity(OtherBookId, OtherBookName, null, updatedAt = at))
+            val page = if (poem.deletedAt == null) poems.count(OtherBookId) else null
+            poems.insert(PoemBookEntity(poemId, OtherBookId, page))
+            books.touch(OtherBookId, at)
+        } else if (hasRealTag && other != null) {
+            poems.removePlacement(poemId, OtherBookId)
+            other.position?.let { closeGap(OtherBookId, it) }
+            books.touch(OtherBookId, at)
         }
     }
 
@@ -175,7 +202,10 @@ class PoemStore(
         }
     }
 
-    suspend fun binBook(bookId: String) = books.setDeletedAt(bookId, now())
+    /** Moves the book to the bin. The book Other can't be binned, and nothing happens. */
+    suspend fun binBook(bookId: String) {
+        if (bookId != OtherBookId) books.setDeletedAt(bookId, now())
+    }
 
     fun observeBinBooks(): Flow<List<BinBook>> = books.observeBin().map { rows ->
         rows.map { BinBook(it.id, it.name, it.color, it.poemCount, it.deletedAt ?: 0L) }
@@ -192,8 +222,17 @@ class PoemStore(
         books.setDeletedAt(bookId, null)
     }
 
-    /** Wipes the book. Its poems stay, without this tag. */
-    suspend fun deleteBookForever(bookId: String) = books.delete(bookId)
+    /**
+     * Wipes the book. Its poems stay, without this tag, and the ones left with no tag go to Other.
+     * The book Other can't be deleted, and nothing happens.
+     */
+    suspend fun deleteBookForever(bookId: String) = db.withTransaction {
+        if (bookId == OtherBookId) return@withTransaction
+        val poemIds = poems.poemIdsIn(bookId)
+        books.delete(bookId)
+        val at = now()
+        poemIds.forEach { keepOtherTagRight(it, at) }
+    }
 
     /** Puts the poem back in its books, as the last page of each. It doesn't get its old pages back. */
     suspend fun restorePoem(poemId: String) = db.withTransaction {

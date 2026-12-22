@@ -9,7 +9,7 @@ description: |
   tap the pencil to change it. Pages peel off with a page-curl effect.
 
   Books sit on a shelf, each a cover you can rename, recolour and delete. A book is a tag: a poem is written on a page
-  of its own, outside any book, where you choose its tags, and it is in every book it has the tag of. The first book
+  of its own, outside any book, where you choose its tags, and it is in every book it has the tag of. A poem with no tag is in the book Other, which can't be deleted and is on the shelf only while it has a poem. The first book
   on the shelf is always the new poem book, which opens that page. A contents sheet drops from the top
   to jump to any poem. Saving an edit keeps a new version of the poem, so its history lists every earlier version to
   read and copy, and a notepad beside the poem holds rhymes and ideas. Deleted books and poems wait in the bin until

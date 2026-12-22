@@ -1,6 +1,7 @@
 package com.lukeneedham.poetrybook.data
 
 import kotlinx.coroutines.flow.first
+import com.lukeneedham.poetrybook.data.db.OtherBookId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -29,8 +30,9 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
     private inner class Run(val seed: Int, val steps: Int, val weights: Map<String, Int>) {
         val random = Random(seed)
         val books = mutableListOf<MBook>()
-        // Poems of a book that was deleted for good that are in the bin: the book goes, they stay.
-        val orphanedBin = mutableSetOf<String>()
+        // The book Other: the poems of a book that was deleted for good go to it, as they have no other tag.
+        // It is not one of the random books, as it can't be binned or deleted.
+        val other = MBook(OtherBookId, "Other", 0)
         val log = mutableListOf<String>()
         var counter = 0
 
@@ -150,7 +152,8 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
                     books -= book
                     say("deleteBookForever ${book.name}")
                     // A book is only a tag: its poems stay, and the binned ones stay in the bin.
-                    orphanedBin += book.bin.map { it.id }
+                    other.live += book.live
+                    other.bin += book.bin
                     (book.live + book.bin).forEach {
                         assertNotNull(fail(step, "poem ${it.title} should outlive its book"), db.poemDao().poem(it.id))
                     }
@@ -175,11 +178,17 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
             val binBooks = store.observeBinBooks().first().associateBy { it.id }
             val binPoems = store.observeBinPoems().first().associateBy { it.id }
 
-            assertEquals(fail(step, "shelf books"), books.filter { !it.binned }.map { it.id }.toSet(), shelf.keys)
+            assertEquals(
+                fail(step, "shelf books"),
+                books.filter { !it.binned }.map { it.id }.toSet() + (if (other.live.isEmpty()) emptySet() else setOf(OtherBookId)),
+                shelf.keys,
+            )
+            assertEquals(fail(step, "poems of Other"), other.live.map { Poem(it.id, it.title, it.body) }, store.poems(OtherBookId))
+            assertEquals(fail(step, "pages of Other"), range(other.live.size), pages(OtherBookId))
             assertEquals(fail(step, "bin books"), books.filter { it.binned }.map { it.id }.toSet(), binBooks.keys)
             assertEquals(
                 fail(step, "bin poems"),
-                books.flatMap { b -> b.bin.map { it.id } }.toSet() + orphanedBin,
+                (books + other).flatMap { b -> b.bin.map { it.id } }.toSet(),
                 binPoems.keys,
             )
 

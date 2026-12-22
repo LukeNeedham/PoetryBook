@@ -53,6 +53,7 @@ class ShelfViewModel(private val poetry: PoetryRepository) : ViewModel() {
 
     /** Moves [book] to the bin and calls [onDone] with whether that worked. */
     fun deleteBook(book: Book, onDone: (Boolean) -> Unit) {
+        if (book.isOther) return onDone(false) // Other can't be deleted
         viewModelScope.launch { onDone(poetry.binBook(book.id)) }
     }
 }

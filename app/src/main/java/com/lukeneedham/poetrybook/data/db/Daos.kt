@@ -56,7 +56,8 @@ interface BookDao {
     @Query(
         "SELECT b.id, b.name, b.color, b.updatedAt, b.deletedAt, " +
             "(SELECT COUNT(*) FROM poem_books pb WHERE pb.bookId = b.id AND pb.position IS NOT NULL) AS poemCount " +
-            "FROM books b WHERE b.deletedAt IS NULL",
+            "FROM books b WHERE b.deletedAt IS NULL AND (b.id <> '$OtherBookId' OR EXISTS " +
+            "(SELECT 1 FROM poem_books pb WHERE pb.bookId = b.id AND pb.position IS NOT NULL))",
     )
     fun observeShelf(): Flow<List<BookRow>>
 
@@ -69,6 +70,9 @@ interface BookDao {
 
     @Insert
     suspend fun insert(book: BookEntity)
+
+    @Query("SELECT COUNT(*) FROM books WHERE id = :id")
+    suspend fun count(id: String): Int
 
     @Query("UPDATE books SET name = :name, color = :color WHERE id = :id")
     suspend fun edit(id: String, name: String, color: Int)
@@ -130,6 +134,10 @@ interface PoemDao {
 
     @Query("UPDATE poems SET notes = :notes WHERE id = :id")
     suspend fun setNotes(id: String, notes: String)
+
+    /** The ids of every poem that is in the book, live or binned, live ones in page order first. */
+    @Query("SELECT poemId FROM poem_books WHERE bookId = :bookId ORDER BY position IS NULL, position")
+    suspend fun poemIdsIn(bookId: String): List<String>
 
     /** The poem's tags: every book it is in, in the bin or not. */
     @Query("SELECT * FROM poem_books WHERE poemId = :poemId")
