@@ -3,7 +3,9 @@ package com.lukeneedham.poetrybook.data
 import android.content.Context
 import android.net.Uri
 import com.lukeneedham.poetrybook.R
+import com.lukeneedham.poetrybook.data.backup.BackupBook
 import com.lukeneedham.poetrybook.data.backup.BackupContents
+import com.lukeneedham.poetrybook.data.backup.BackupPoem
 import com.lukeneedham.poetrybook.data.db.PoetryDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +67,13 @@ class PoetryRepository(private val context: Context) {
 
     /** Everything the backup keeps, read at one moment. */
     suspend fun backupContents(): BackupContents = locked { store.backupContents() }
+
+    /** Puts the poems of a backup back and returns how many it put back, or null if that failed. Poems that are stored already are left alone. */
+    suspend fun restoreBackup(books: List<BackupBook>, poems: List<BackupPoem>): Int? =
+        runCatching { write { store.restoreFromBackup(books, poems) } }.getOrNull()
+
+    /** The ids of every poem stored, live or in the bin. */
+    suspend fun poemIds(): Set<String> = locked { store.poemIds() }
 
     /** The notepad of the poem. */
     suspend fun notes(poemId: String): String = locked { store.notes(poemId) }

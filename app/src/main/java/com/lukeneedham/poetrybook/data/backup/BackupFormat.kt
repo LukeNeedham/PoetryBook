@@ -5,7 +5,18 @@ import org.json.JSONObject
 import java.security.MessageDigest
 
 /** One poem of a backup folder's manifest: which file holds its text, and a hash of that text. */
-data class ManifestPoem(val id: String, val file: String, val sha256: String)
+data class ManifestPoem(
+    val id: String,
+    val title: String,
+    val file: String,
+    val sha256: String,
+    val modifiedAt: Long,
+    val deletedAt: Long?,
+    val bookIds: List<String>,
+)
+
+/** What a backup folder's manifest says: every book and every poem, but not the poems' text, which is in their files. */
+data class Manifest(val books: List<BackupBook>, val poems: List<ManifestPoem>)
 
 /**
  * What a backup folder holds: one `.txt` file per poem with the poem's text, and one manifest,
@@ -83,13 +94,35 @@ object BackupFormat {
             .toString(2)
     }
 
-    /** The poems of a manifest written by [manifest], or null if [json] isn't one. */
-    fun parseManifest(json: String): List<ManifestPoem>? = try {
-        val poems = JSONObject(json).getJSONArray("poems")
-        List(poems.length()) {
-            val poem = poems.getJSONObject(it)
-            ManifestPoem(poem.getString("id"), poem.getString("file"), poem.getString("sha256"))
-        }
+    /** The manifest [json] holds, or null if it isn't one written by [manifest]. */
+    fun parseManifest(json: String): Manifest? = try {
+        val root = JSONObject(json)
+        val books = root.getJSONArray("books")
+        val poems = root.getJSONArray("poems")
+        Manifest(
+            books = List(books.length()) {
+                val book = books.getJSONObject(it)
+                BackupBook(
+                    id = book.getString("id"),
+                    name = book.getString("name"),
+                    color = if (book.isNull("color")) null else book.getInt("color"),
+                    updatedAt = book.getLong("updatedAt"),
+                )
+            },
+            poems = List(poems.length()) {
+                val poem = poems.getJSONObject(it)
+                val tags = poem.getJSONArray("tags")
+                ManifestPoem(
+                    id = poem.getString("id"),
+                    title = poem.getString("title"),
+                    file = poem.getString("file"),
+                    sha256 = poem.getString("sha256"),
+                    modifiedAt = poem.getLong("modifiedAt"),
+                    deletedAt = if (poem.isNull("deletedAt")) null else poem.getLong("deletedAt"),
+                    bookIds = List(tags.length()) { index -> tags.getString(index) },
+                )
+            },
+        )
     } catch (_: Exception) {
         null
     }

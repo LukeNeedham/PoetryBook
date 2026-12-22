@@ -18,6 +18,7 @@ class BackupWriter(private val folder: BackupFolder) {
         val previous = entries[BackupFormat.manifestName]
             ?.let { runCatching { folder.read(it) }.getOrNull() }
             ?.let(BackupFormat::parseManifest)
+            ?.poems
             .orEmpty()
             .associateBy { it.id }
         if (contents.poems.isEmpty() && previous.isNotEmpty()) {

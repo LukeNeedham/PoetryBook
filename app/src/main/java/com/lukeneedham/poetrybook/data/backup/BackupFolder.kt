@@ -4,7 +4,14 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import java.io.FileNotFoundException
 import java.io.IOException
+
+/**
+ * Whether the backup folder can be used. [Unknown] is a provider that didn't answer (a cloud folder
+ * that is offline, say): the folder may well be fine, so it is not a reason to lock anyone out.
+ */
+enum class FolderState { Usable, Missing, Unknown }
 
 /**
  * The folder the user picked for backups, reached through the Storage Access Framework, so it can
@@ -28,13 +35,27 @@ class BackupFolder(context: Context, private val treeUri: Uri) {
         null
     }
 
-    /** True if the folder still exists and files can be made in it. */
-    fun canWrite(): Boolean = try {
-        resolver.query(rootUri, arrayOf(Document.COLUMN_FLAGS), null, null, null)?.use {
-            it.moveToFirst() && (it.getInt(0) and Document.FLAG_DIR_SUPPORTS_CREATE) != 0
-        } ?: false
+    /** What state the folder is in: see [FolderState]. */
+    fun state(): FolderState = try {
+        val cursor = resolver.query(rootUri, arrayOf(Document.COLUMN_FLAGS), null, null, null)
+        when {
+            cursor == null -> FolderState.Unknown
+            else -> cursor.use {
+                when {
+                    !it.moveToFirst() -> FolderState.Missing
+                    (it.getInt(0) and Document.FLAG_DIR_SUPPORTS_CREATE) == 0 -> FolderState.Missing
+                    else -> FolderState.Usable
+                }
+            }
+        }
+    } catch (_: SecurityException) {
+        FolderState.Missing // access was taken away
+    } catch (_: IllegalArgumentException) {
+        FolderState.Missing // the provider no longer knows the folder
+    } catch (_: FileNotFoundException) {
+        FolderState.Missing
     } catch (_: Exception) {
-        false
+        FolderState.Unknown
     }
 
     /** What is directly in the folder. */

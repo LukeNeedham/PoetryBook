@@ -263,6 +263,39 @@ class PoemStore(
         )
     }
 
+    /**
+     * Puts the poems of a backup back, in one transaction: every poem in [restored] that isn't stored
+     * yet (by id), with its text, its time, whether it is in the bin and its tags. A tag is a book that
+     * is made from [backupBooks] if it isn't there; one that isn't in [backupBooks] is left off. A poem is the last
+     * page of each of its books, and a poem left with no tag goes in Other. A poem that is already
+     * stored is left alone. Returns how many poems were put back.
+     */
+    suspend fun restoreFromBackup(backupBooks: List<BackupBook>, restored: List<BackupPoem>): Int = db.withTransaction {
+        val at = now()
+        val backedUpBooks = backupBooks.associateBy { it.id }
+        var count = 0
+        // Page order isn't kept in a backup: the poems come back in the order they were last saved.
+        restored.sortedWith(compareBy({ it.modifiedAt }, { it.id })).forEach { poem ->
+            if (poems.poem(poem.id) != null) return@forEach
+            poems.insert(PoemEntity(poem.id, deletedAt = poem.deletedAt))
+            poems.insert(PoemVersionEntity(poem.id, if (poem.modifiedAt > 0) poem.modifiedAt else at, poem.title, poem.body))
+            poem.bookIds.filter { it != OtherBookId }.distinct().forEach { bookId ->
+                if (books.count(bookId) == 0) {
+                    val book = backedUpBooks[bookId] ?: return@forEach
+                    books.insert(BookEntity(book.id, book.name, book.color, book.updatedAt))
+                }
+                val page = if (poem.deletedAt == null) poems.count(bookId) else null
+                poems.insert(PoemBookEntity(poem.id, bookId, page))
+            }
+            keepOtherTagRight(poem.id, at)
+            count++
+        }
+        count
+    }
+
+    /** The ids of every poem stored, live or in the bin. */
+    suspend fun poemIds(): Set<String> = poems.backupRows().map { it.id }.toSet()
+
     // --- Import ---
 
     /** Adds a book with these poems, each with a first version. Returns the new book's id. */

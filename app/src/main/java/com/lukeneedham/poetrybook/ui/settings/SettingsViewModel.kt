@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lukeneedham.poetrybook.data.BackupRepository
 import com.lukeneedham.poetrybook.data.BackupState
+import com.lukeneedham.poetrybook.data.FolderChoice
 import com.lukeneedham.poetrybook.data.PoetryRepository
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -21,10 +22,14 @@ internal class SettingsViewModel(
     /** How the backup stands. */
     val backupState: StateFlow<BackupState> = backup.state
 
-    /** Makes [treeUri] the backup folder and backs up into it now. */
+    /**
+     * Makes [treeUri] the backup folder and backs up into it now. If it already holds a backup, the poems
+     * in it that the app doesn't have are put back first, so that the backup is never written over.
+     */
     fun chooseBackupFolder(treeUri: Uri) {
-        // The backup repository's scope would outlive this page, but a backup the user waits for is short.
-        viewModelScope.launch { backup.chooseFolder(treeUri) }
+        viewModelScope.launch {
+            if (backup.choose(treeUri) is FolderChoice.HasBackup) backup.restorePending()
+        }
     }
 
     /** Backs up now. */
