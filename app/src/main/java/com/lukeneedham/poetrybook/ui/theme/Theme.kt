@@ -77,7 +77,7 @@ fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable ()
     )
     // The Material components (Surface, Button, Switch, ...) read their defaults from here.
     @Suppress("NoMaterialTheme")
-    androidx.compose.material3.MaterialTheme(colorScheme = colorScheme) {
+    androidx.compose.material3.MaterialTheme(colorScheme = colorScheme) { // lint:ignore no-material-theme: tolerated until wishlist/move-away-from-material-defaults.md is done
         CompositionLocalProvider(LocalAppTheme provides values, content = content)
     }
 }
