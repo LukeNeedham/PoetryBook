@@ -1,0 +1,18 @@
+{
+  "type": "llm",
+  "session": "https://claude.ai/code/session_011Hqj26YrAiWBc7aKpSEerB",
+  "description": "Poems are now backed up automatically to a folder the user chooses, outside the app's own storage, so they survive the app being uninstalled or its database being lost.\n\n- **Backup folder:** Settings has a new *Backup* section: *Choose backup folder* (the system folder picker; access is kept across restarts), *Back up now*, the folder's name and when the last backup finished. A failed backup (folder deleted, access revoked) shows a message.\n- **What is written:** one `.txt` per poem, named `Title [shortid].txt`, holding the poem's text; and one `poetrybook-backup.json` manifest with each poem's id, exact title, file name, tags, last-saved time, bin state and a hash of its text, plus every book (id, name, colour). The poem's own id identifies it, so titles may repeat or be empty. History, notes and page order are not backed up. Binned poems are.\n- **When:** about 3 seconds after the last change to a book or poem, and once when the app starts. Only changed poems are rewritten. The manifest is written last, and a poem file is deleted only after the new manifest is saved, and only if its name has this format, so other files in the folder are never touched.\n- **Safety:** a backup that has poems is never replaced by an empty library; the backup fails instead and says so.\n- **Code:** `data/backup/` (`BackupFormat`, `BackupFolder` over the Storage Access Framework, `BackupWriter`), `BackupRepository` (a Koin `single`, started in `App.onCreate`), `PoemStore.backupContents()` with three new read-only queries (no schema change). `SettingsViewModel` gets the backup state; the settings screenshot is updated.\n\nNot in this PR (planned next): the full-screen gate that forces a backup folder on launch, and restoring from a backup. The Kotlin was not compiled here, so CI is the test.",
+  "testing": [
+    "Open Settings and check that there is a Backup section saying that no backup folder is chosen, with *Back up now* disabled.",
+    "Tap *Choose backup folder*, create or pick a folder outside the app, and allow access. Check that the section now names the folder and shows a last backup time.",
+    "Open the folder in a file manager. Check that it holds one text file per poem named like *Title [1a2b3c4d].txt* and a *poetrybook-backup.json* file, and that a poem's file holds its text.",
+    "Edit a poem's text and save it. Wait a few seconds, then check that the poem's text file in the folder has the new text.",
+    "Rename a poem's title and save it. Check that the old file name is gone from the folder and a file with the new title is there.",
+    "Add a poem to a book and open *poetrybook-backup.json*. Check that the poem's entry lists the book's id under *tags* and that the book is under *books*.",
+    "Create two poems with the same title. Check that the folder has two files with different ids in their names.",
+    "Move a poem to the bin. Check that its file is still in the folder. Delete it forever from the bin and check that its file is gone after a few seconds.",
+    "Put an unrelated file called *notes.txt* in the backup folder, then change a poem. Check that *notes.txt* is still there.",
+    "Delete the backup folder in a file manager and tap *Back up now*. Check that Settings says the last backup failed.",
+    "Uninstall the app and install it again. Check that the files in the backup folder are still there."
+  ]
+}

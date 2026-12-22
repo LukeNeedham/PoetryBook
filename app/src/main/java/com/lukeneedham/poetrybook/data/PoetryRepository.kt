@@ -3,6 +3,7 @@ package com.lukeneedham.poetrybook.data
 import android.content.Context
 import android.net.Uri
 import com.lukeneedham.poetrybook.R
+import com.lukeneedham.poetrybook.data.backup.BackupContents
 import com.lukeneedham.poetrybook.data.db.PoetryDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +62,9 @@ class PoetryRepository(private val context: Context) {
     /** The ids of the books the poem is in: its tags. Empty if they could not be read. */
     suspend fun bookIdsOf(poemId: String): Set<String> =
         runCatching { locked { store.bookIdsOf(poemId) } }.getOrDefault(emptySet())
+
+    /** Everything the backup keeps, read at one moment. */
+    suspend fun backupContents(): BackupContents = locked { store.backupContents() }
 
     /** The notepad of the poem. */
     suspend fun notes(poemId: String): String = locked { store.notes(poemId) }

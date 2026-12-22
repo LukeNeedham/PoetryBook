@@ -1,0 +1,96 @@
+package com.lukeneedham.poetrybook.data.backup
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.security.MessageDigest
+
+/** One poem of a backup folder's manifest: which file holds its text, and a hash of that text. */
+data class ManifestPoem(val id: String, val file: String, val sha256: String)
+
+/**
+ * What a backup folder holds: one `.txt` file per poem with the poem's text, and one manifest,
+ * [manifestName], that says which poem each file is and carries everything else (titles, tags,
+ * books). The poem's id, not its title, identifies it: titles may repeat and change. The text files
+ * are named `Title [id].txt` so the folder can be read by hand; only the manifest is trusted.
+ */
+object BackupFormat {
+    const val manifestName = "poetrybook-backup.json"
+
+    private const val formatVersion = 1
+    private const val maxTitleLength = 60
+    private const val shortIdLength = 8
+    private const val untitled = "Untitled"
+    private val unsafeCharacters = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]")
+
+    /** A file name written by this format: anything ending in ` [id].txt`. Nothing else in the folder is ever deleted. */
+    private val poemFileName = Regex(""".+ \[[A-Za-z0-9-]+]\.txt""")
+
+    fun isPoemFile(name: String): Boolean = poemFileName.matches(name)
+
+    /**
+     * The file name of each poem, by poem id: its title made safe for a file name, then its short
+     * id. If two poems still end up with one name, those get their whole id.
+     */
+    fun fileNames(poems: List<BackupPoem>): Map<String, String> {
+        val short = poems.associate { it.id to fileName(it, it.id.filter(Char::isLetterOrDigit).take(shortIdLength)) }
+        val taken = short.values.groupingBy { it }.eachCount()
+        return poems.associate { poem ->
+            val name = short.getValue(poem.id)
+            poem.id to if (taken.getValue(name) > 1) fileName(poem, poem.id) else name
+        }
+    }
+
+    private fun fileName(poem: BackupPoem, idPart: String): String = "${safeTitle(poem.title)} [$idPart].txt"
+
+    private fun safeTitle(title: String): String {
+        val safe = title.replace(unsafeCharacters, "_").trim { it == ' ' || it == '.' }.take(maxTitleLength).trim()
+        return safe.ifEmpty { untitled }
+    }
+
+    fun sha256(text: String): String =
+        MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+
+    /** The manifest for [contents], with the file of each poem from [fileNames], saved at [savedAt]. */
+    fun manifest(contents: BackupContents, fileNames: Map<String, String>, savedAt: Long): String {
+        val books = JSONArray()
+        contents.books.forEach {
+            books.put(
+                JSONObject()
+                    .put("id", it.id)
+                    .put("name", it.name)
+                    .put("color", it.color ?: JSONObject.NULL)
+                    .put("updatedAt", it.updatedAt),
+            )
+        }
+        val poems = JSONArray()
+        contents.poems.forEach {
+            poems.put(
+                JSONObject()
+                    .put("id", it.id)
+                    .put("title", it.title)
+                    .put("file", fileNames.getValue(it.id))
+                    .put("sha256", sha256(it.body))
+                    .put("modifiedAt", it.modifiedAt)
+                    .put("deletedAt", it.deletedAt ?: JSONObject.NULL)
+                    .put("tags", JSONArray(it.bookIds)),
+            )
+        }
+        return JSONObject()
+            .put("format", formatVersion)
+            .put("savedAt", savedAt)
+            .put("books", books)
+            .put("poems", poems)
+            .toString(2)
+    }
+
+    /** The poems of a manifest written by [manifest], or null if [json] isn't one. */
+    fun parseManifest(json: String): List<ManifestPoem>? = try {
+        val poems = JSONObject(json).getJSONArray("poems")
+        List(poems.length()) {
+            val poem = poems.getJSONObject(it)
+            ManifestPoem(poem.getString("id"), poem.getString("file"), poem.getString("sha256"))
+        }
+    } catch (_: Exception) {
+        null
+    }
+}

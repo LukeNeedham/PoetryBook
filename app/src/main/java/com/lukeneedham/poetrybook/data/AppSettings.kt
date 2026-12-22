@@ -33,6 +33,20 @@ class AppSettings(context: Context) {
             prefs.edit().putBoolean(KEY_HISTORY_CHANGES, value).apply()
         }
 
+    /** The folder the user chose for backups (a tree uri from the system folder picker), or null if they haven't. */
+    var backupFolderUri: String?
+        get() = prefs.getString(KEY_BACKUP_FOLDER, null)
+        set(value) {
+            prefs.edit().putString(KEY_BACKUP_FOLDER, value).apply()
+        }
+
+    /** When the last backup was finished (epoch millis), or 0 if there has been none. */
+    var lastBackupAt: Long
+        get() = prefs.getLong(KEY_LAST_BACKUP, 0L)
+        set(value) {
+            prefs.edit().putLong(KEY_LAST_BACKUP, value).apply()
+        }
+
     /**
      * The file names (without extension) in page order, as the old folder-based app last saved them
      * for the book folder with [folderKey] (see [PoemFolder.key]).
@@ -61,5 +75,7 @@ class AppSettings(context: Context) {
         private const val KEY_SORT = "bookSort"
         private const val KEY_COLUMNS = "shelfColumns"
         private const val KEY_HISTORY_CHANGES = "showHistoryChanges"
+        private const val KEY_BACKUP_FOLDER = "backupFolder"
+        private const val KEY_LAST_BACKUP = "lastBackupAt"
     }
 }
