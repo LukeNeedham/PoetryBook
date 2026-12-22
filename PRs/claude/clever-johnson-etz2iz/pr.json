@@ -1,0 +1,8 @@
+{
+  "type": "llm",
+  "session": "https://claude.ai/code/session_011Hqj232g8rM2sinRvWZ9et",
+  "description": "Adds a wishlist item, `wishlist/books-as-views.md`: books that are not a single tag but a view, namely the combination of 2 or more tags, or the results of a search, read with the same page-turning reader and kept off the shelf by default. The item marks itself as undecided, because it is not clear yet how useful this would be, and records the design: derived books have no stored page order and are never rows of `books`, a `BookSource` query type and one resolver in `PoetryRepository`, and a first slice with no schema change. Nothing in the code changes.",
+  "testing": [
+    "This PR only adds a wishlist file, so there is nothing to install: read `wishlist/books-as-views.md` and check that it says what is wanted, that it is not decided, and why."
+  ]
+}
