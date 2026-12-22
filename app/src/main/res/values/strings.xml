@@ -82,6 +82,17 @@
         <item quantity="other">%d poems</item>
     </plurals>
 
+    <string name="backup_title">Backup</string>
+    <string name="backup_description">Poems are copied to a folder you choose, outside the app, every time you change one. They stay there if the app is deleted. Each poem is a text file, and one file keeps its tags.</string>
+    <string name="backup_no_folder">No backup folder chosen.</string>
+    <string name="backup_folder">Backing up to: %1$s</string>
+    <string name="backup_folder_unknown">a folder that can\'t be read</string>
+    <string name="backup_running">Backing up…</string>
+    <string name="backup_failed">The last backup failed. Check that the folder still exists, or choose another one.</string>
+    <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_choose_folder">Choose backup folder</string>
+    <string name="backup_now">Back up now</string>
+
     <string name="import_title">Import</string>
     <string name="import_description">Copy poems from a folder into the app, once. Every folder inside it becomes a book (a tag), and each text file in a book folder becomes a poem. The app doesn\'t keep the folder or change it afterwards.</string>
     <string name="import_choose_folder">Choose folder to import</string>

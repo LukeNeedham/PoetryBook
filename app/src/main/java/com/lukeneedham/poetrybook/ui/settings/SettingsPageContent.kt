@@ -38,7 +38,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.lukeneedham.poetrybook.R
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
+import com.lukeneedham.poetrybook.data.BackupState
 import com.lukeneedham.poetrybook.data.ImportResult
+import java.text.DateFormat
+import java.util.Date
 
 internal sealed interface ImportState {
     data object Idle : ImportState
@@ -50,6 +53,9 @@ internal sealed interface ImportState {
 @Composable
 internal fun SettingsPageContent(
     importState: ImportState,
+    backupState: BackupState,
+    onChooseBackupFolder: () -> Unit,
+    onBackUpNow: () -> Unit,
     onChooseFolder: () -> Unit,
     onBack: () -> Unit,
     onOpenBin: () -> Unit,
@@ -104,6 +110,65 @@ internal fun SettingsPageContent(
             }
 
             Text(
+                text = stringResource(R.string.backup_title),
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
+                modifier = Modifier.padding(start = 8.dp, top = 24.dp),
+            )
+            Text(
+                text = stringResource(R.string.backup_description),
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
+                color = AppTheme.current.colors.text.secondary,
+                modifier = Modifier.padding(start = 8.dp, top = 4.dp),
+            )
+            Text(
+                text = if (backupState.hasFolder) {
+                    stringResource(R.string.backup_folder, backupState.folderName ?: stringResource(R.string.backup_folder_unknown))
+                } else {
+                    stringResource(R.string.backup_no_folder)
+                },
+                style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
+                modifier = Modifier.padding(start = 8.dp, top = 12.dp),
+            )
+            val backupStatus = when {
+                backupState.running -> stringResource(R.string.backup_running)
+                backupState.failed -> stringResource(R.string.backup_failed)
+                backupState.lastBackupAt > 0 -> stringResource(
+                    R.string.backup_last,
+                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(backupState.lastBackupAt)),
+                )
+                else -> null
+            }
+            if (backupStatus != null) {
+                Text(
+                    text = backupStatus,
+                    style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
+                    color = if (backupState.failed && !backupState.running) {
+                        AppTheme.current.colors.status.failed
+                    } else {
+                        AppTheme.current.colors.text.secondary
+                    },
+                    modifier = Modifier.padding(start = 8.dp, top = 4.dp),
+                )
+            }
+            Button(
+                onClick = onChooseBackupFolder,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 8.dp, top = 16.dp),
+            ) {
+                Text(stringResource(R.string.backup_choose_folder))
+            }
+            Button(
+                onClick = onBackUpNow,
+                enabled = backupState.hasFolder && !backupState.running,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 8.dp, top = 8.dp),
+            ) {
+                Text(stringResource(R.string.backup_now))
+            }
+
+            Text(
                 text = stringResource(R.string.import_title),
                 style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
                 modifier = Modifier.padding(start = 8.dp, top = 24.dp),
@@ -152,6 +217,9 @@ private fun Preview() {
     AppTheme {
         SettingsPageContent(
             importState = ImportState.Done(ImportResult(books = 3, poems = 42)),
+            backupState = BackupState(folderName = "PoetryBook Backup", hasFolder = true, lastBackupAt = 1_767_225_600_000L),
+            onChooseBackupFolder = {},
+            onBackUpNow = {},
             onChooseFolder = {},
             onBack = {},
             onOpenBin = {},

@@ -34,6 +34,15 @@ data class SearchRow(
     val body: String,
 )
 
+/** A poem, live or in the bin, with its latest version and when that was saved, for the backup. */
+data class BackupPoemRow(
+    val id: String,
+    val title: String,
+    val body: String,
+    val modifiedAt: Long,
+    val deletedAt: Long?,
+)
+
 /** A deleted poem with its latest version and the names of the books it was in, joined by commas. */
 data class BinPoemRow(
     val id: String,
@@ -65,6 +74,10 @@ interface BookDao {
 
     @Query("SELECT COUNT(*) FROM books WHERE id = :id")
     suspend fun count(id: String): Int
+
+    /** Every book, for the backup. */
+    @Query("SELECT * FROM books")
+    suspend fun all(): List<BookEntity>
 
     @Query("UPDATE books SET name = :name, color = :color WHERE id = :id")
     suspend fun edit(id: String, name: String, color: Int)
@@ -111,6 +124,17 @@ interface PoemDao {
             "JOIN poem_versions v ON v.poemId = p.id AND $LATEST WHERE p.id = :id",
     )
     suspend fun row(id: String): PoemRow?
+
+    /** Every poem, live or in the bin, with its latest version, for the backup. */
+    @Query(
+        "SELECT p.id, v.title, v.body, v.createdAt AS modifiedAt, p.deletedAt FROM poems p " +
+            "JOIN poem_versions v ON v.poemId = p.id AND $LATEST ORDER BY p.id",
+    )
+    suspend fun backupRows(): List<BackupPoemRow>
+
+    /** Every tag of every poem, for the backup. */
+    @Query("SELECT * FROM poem_books")
+    suspend fun allPlacements(): List<PoemBookEntity>
 
     @Query("SELECT COUNT(*) FROM poem_books WHERE bookId = :bookId AND position IS NOT NULL")
     suspend fun count(bookId: String): Int

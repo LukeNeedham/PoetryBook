@@ -36,10 +36,11 @@ import androidx.compose.ui.unit.dp
 import com.lukeneedham.poetrybook.R
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
 import com.lukeneedham.poetrybook.data.ImportResult
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Settings: the bin of deleted books and poems, and a one-off import of poems from a folder.
+ * Settings: the bin of deleted poems, the backup folder, and a one-off import of poems from a folder.
  *
  * Importing copies the books and poems in the picked folder into the app. The folder isn't kept.
  *
@@ -59,8 +60,16 @@ fun SettingsPage(
         if (uri != null) viewModel.importDirectory(uri)
     }
 
+    val backupPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) viewModel.chooseBackupFolder(uri)
+    }
+    val backupState by viewModel.backupState.collectAsStateWithLifecycle()
+
     SettingsPageContent(
         importState = viewModel.importState,
+        backupState = backupState,
+        onChooseBackupFolder = { backupPicker.launch(null) },
+        onBackUpNow = viewModel::backUpNow,
         onChooseFolder = { picker.launch(null) },
         onBack = onBack,
         onOpenBin = onOpenBin,

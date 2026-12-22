@@ -1,5 +1,6 @@
 package com.lukeneedham.poetrybook.di
 
+import com.lukeneedham.poetrybook.data.BackupRepository
 import com.lukeneedham.poetrybook.data.HistoryRepository
 import com.lukeneedham.poetrybook.data.PoetryRepository
 import com.lukeneedham.poetrybook.ui.bin.BinPoemViewModel
@@ -21,6 +22,7 @@ object KoinModules {
     private val data = module {
         single { PoetryRepository(androidContext()) }
         singleOf(::HistoryRepository)
+        single { BackupRepository(androidContext(), get()) }
     }
 
     private val viewModels = module {

@@ -1,6 +1,9 @@
 package com.lukeneedham.poetrybook.data
 
 import androidx.room.withTransaction
+import com.lukeneedham.poetrybook.data.backup.BackupBook
+import com.lukeneedham.poetrybook.data.backup.BackupContents
+import com.lukeneedham.poetrybook.data.backup.BackupPoem
 import com.lukeneedham.poetrybook.data.db.BookEntity
 import com.lukeneedham.poetrybook.data.db.BookRow
 import com.lukeneedham.poetrybook.data.db.OtherBookId
@@ -245,6 +248,19 @@ class PoemStore(
         poems.delete(poemId)
         // A book nobody has the tag of any more is gone.
         placements.forEach { books.deleteIfUnused(it.bookId) }
+    }
+
+    // --- Backup ---
+
+    /** Every book and every poem, in the bin or not, with its current title and text and its tags, read in one transaction. */
+    suspend fun backupContents(): BackupContents = db.withTransaction {
+        val tags = poems.allPlacements().groupBy({ it.poemId }, { it.bookId })
+        BackupContents(
+            books = books.all().map { BackupBook(it.id, it.name, it.color, it.updatedAt) },
+            poems = poems.backupRows().map {
+                BackupPoem(it.id, it.title, it.body, it.modifiedAt, it.deletedAt, tags[it.id].orEmpty().sorted())
+            },
+        )
     }
 
     // --- Import ---
