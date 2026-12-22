@@ -42,7 +42,6 @@ import com.lukeneedham.poetrybook.R
 import com.lukeneedham.poetrybook.ui.book.formatTimestamp
 import androidx.compose.ui.tooling.preview.Preview
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
-import com.lukeneedham.poetrybook.data.BinBook
 import com.lukeneedham.poetrybook.data.BinPoem
 
 @Composable

@@ -41,21 +41,22 @@ class PoemStoreFlowsAndConcurrencyTest : DatabaseTestBase() {
     // --- The shelf ---
 
     @Test
-    fun `the shelf emits again when a book is created, edited, binned and restored`() = test {
+    fun `the shelf emits again when a book gets a poem, is edited, loses its poem and gets it back`() = test {
         coroutineScope {
             val watch = Watch(this, store.observeBooks())
             watch.await { it.isEmpty() }
 
             val id = store.createBook("A", 1).id
+            val poem = write(id, "p")
             watch.await { it.map { b -> b.name } == listOf("A") }
 
             store.editBook(id, "B", 2)
             watch.await { it.singleOrNull()?.let { b -> b.name == "B" && b.color == 2 } == true }
 
-            store.binBook(id)
+            store.binPoem(poem.id)
             watch.await { it.isEmpty() }
 
-            store.restoreBook(id)
+            store.restorePoem(poem.id)
             watch.await { it.size == 1 }
             watch.stop()
         }
@@ -96,25 +97,7 @@ class PoemStoreFlowsAndConcurrencyTest : DatabaseTestBase() {
     // --- The bins ---
 
     @Test
-    fun `the book bin follows binning, restoring and deleting for good`() = test {
-        coroutineScope {
-            val id = store.createBook("A", 0).id
-            val watch = Watch(this, store.observeBinBooks())
-            watch.await { it.isEmpty() }
-            store.binBook(id)
-            watch.await { it.map { b -> b.id } == listOf(id) }
-            store.restoreBook(id)
-            watch.await { it.isEmpty() }
-            store.binBook(id)
-            watch.await { it.size == 1 }
-            store.deleteBookForever(id)
-            watch.await { it.isEmpty() }
-            watch.stop()
-        }
-    }
-
-    @Test
-    fun `the poem bin follows binning, restoring and deleting for good, and a binned book`() = test {
+    fun `the poem bin follows binning, restoring and deleting for good`() = test {
         coroutineScope {
             val book = newBook()
             val a = write(book, "A"); val b = write(book, "B")
@@ -127,10 +110,6 @@ class PoemStoreFlowsAndConcurrencyTest : DatabaseTestBase() {
             watch.await { it.size == 2 }
             store.restorePoem(a.id)
             watch.await { it.map { p -> p.id } == listOf(b.id) }
-            store.binBook(book)
-            watch.await { it.isEmpty() }
-            store.restoreBook(book)
-            watch.await { it.size == 1 }
             store.deletePoemForever(b.id)
             watch.await { it.isEmpty() }
             watch.stop()
@@ -258,6 +237,7 @@ class PoemStoreFlowsAndConcurrencyTest : DatabaseTestBase() {
             (0 until 50).map { i -> async(Dispatchers.Default) { store.createBook("B$i", i) } }.awaitAll()
         }
         assertEquals(50, created.map { it.id }.toSet().size)
+        created.forEach { write(it.id, "poem") } // a book is on the shelf only with a poem
         assertEquals(50, store.observeBooks().first().size)
     }
 

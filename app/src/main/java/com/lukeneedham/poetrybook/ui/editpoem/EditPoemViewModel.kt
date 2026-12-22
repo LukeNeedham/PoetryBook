@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lukeneedham.poetrybook.data.Book
+import com.lukeneedham.poetrybook.data.NewTag
 import com.lukeneedham.poetrybook.data.Poem
 import com.lukeneedham.poetrybook.data.PoetryRepository
 import com.lukeneedham.poetrybook.data.db.OtherBookId
@@ -29,6 +30,9 @@ class EditPoemViewModel(
     private var title by mutableStateOf("")
     private var body by mutableStateOf("")
     private var selectedTagIds by mutableStateOf(emptySet<String>())
+
+    /** Tags written here that don't exist yet: they are made when the poem is saved, so no book is made without a poem. */
+    private var newTags by mutableStateOf(emptyList<Book>())
     private var isLoaded by mutableStateOf(poemId == null)
     private var loadFailed by mutableStateOf(false)
 
@@ -39,7 +43,7 @@ class EditPoemViewModel(
             title = title,
             body = body,
             // Other isn't chosen: a poem with no other tag is in it.
-            tags = books.filter { !it.isOther }.sortedFor(poetry.settings.bookSort),
+            tags = (books.filter { !it.isOther } + newTags).sortedFor(poetry.settings.bookSort),
             selectedTagIds = selectedTagIds,
         )
 
@@ -77,14 +81,14 @@ class EditPoemViewModel(
     fun createTag(name: String) {
         val trimmed = name.trim()
         if (trimmed.isEmpty() || trimmed.equals(OtherBookName, ignoreCase = true)) return
-        val existing = books.firstOrNull { !it.isOther && it.name.equals(trimmed, ignoreCase = true) }
+        val existing = (books + newTags).firstOrNull { !it.isOther && it.name.equals(trimmed, ignoreCase = true) }
         if (existing != null) {
             selectedTagIds = selectedTagIds + existing.id
             return
         }
-        viewModelScope.launch {
-            poetry.createBook(trimmed)?.let { selectedTagIds = selectedTagIds + it.id }
-        }
+        val tag = Book(id = UUID.randomUUID().toString(), name = trimmed, poemCount = 0)
+        newTags = newTags + tag
+        selectedTagIds = selectedTagIds + tag.id
     }
 
     /** Saves the poem with its tags. A new poem that nothing has been written in is not saved. */
@@ -92,6 +96,6 @@ class EditPoemViewModel(
         if (!isLoaded) return
         val poem = Poem(id, title, body)
         if (poemId == null && poem.isBlank) return
-        poetry.savePoem(poem, selectedTagIds)
+        poetry.savePoem(poem, selectedTagIds, newTags.filter { it.id in selectedTagIds }.map { NewTag(it.id, it.name) })
     }
 }

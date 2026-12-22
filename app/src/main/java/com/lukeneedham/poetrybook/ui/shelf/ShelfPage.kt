@@ -118,7 +118,6 @@ fun ShelfPage(
         onOpenBook = { book -> onOpenBook(book.id) },
         onNewPoem = onNewPoem,
         onEditBook = viewModel::editBook,
-        onDeleteBook = viewModel::deleteBook,
         onOpenSettings = onOpenSettings,
         onOpenSearch = onOpenSearch,
         modifier = modifier,

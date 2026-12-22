@@ -1,9 +1,7 @@
 package com.lukeneedham.poetrybook.data
 
 import kotlinx.coroutines.flow.first
-import com.lukeneedham.poetrybook.data.db.OtherBookId
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import kotlin.random.Random
@@ -21,18 +19,15 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
     }
 
     private class MBook(val id: String, var name: String, var color: Int) {
-        var binned = false
         val live = mutableListOf<MPoem>()
         val bin = mutableListOf<MPoem>() // in the order they were binned, oldest first
-        var poemCountAtBinOrder = 0
+        // A book that never had a poem is kept (there is nothing to delete it); one that had is deleted with its last poem.
+        var hadPoem = false
     }
 
     private inner class Run(val seed: Int, val steps: Int, val weights: Map<String, Int>) {
         val random = Random(seed)
         val books = mutableListOf<MBook>()
-        // The book Other: the poems of a book that was deleted for good go to it, as they have no other tag.
-        // It is not one of the random books, as it can't be binned or deleted.
-        val other = MBook(OtherBookId, "Other", 0)
         val log = mutableListOf<String>()
         var counter = 0
 
@@ -68,6 +63,7 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
                     val poem = MPoem(newId(), "T${counter++}", "body ${random.nextInt(1000)}")
                     store.save(book.id, Poem(poem.id, poem.title, poem.body))
                     book.live += poem
+                    book.hadPoem = true
                     say("newPoem ${poem.title} in ${book.name}")
                 }
                 "editPoem" -> if (book != null && book.live.isNotEmpty()) {
@@ -105,6 +101,11 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
                     val poem = book.bin.removeAt(random.nextInt(book.bin.size))
                     store.deletePoemForever(poem.id)
                     say("deletePoemForever ${poem.title}")
+                    if (book.live.isEmpty() && book.bin.isEmpty() && book.hadPoem) {
+                        // The last poem with the tag is gone, so the book goes too.
+                        books -= book
+                        assertEquals(fail(step, "book ${book.name} should be deleted with its last poem"), 0, db.bookDao().count(book.id))
+                    }
                     assertNull(fail(step, "poem should be gone"), db.poemDao().poem(poem.id))
                     assertEquals(fail(step, "versions should be gone"), 0, store.observeHistory(poem.id).first().size)
                 }
@@ -137,37 +138,19 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
                     book.color = color
                     say("editBook -> ${book.name}")
                 }
-                "binBook" -> if (book != null && !book.binned) {
-                    store.binBook(book.id)
-                    book.binned = true
-                    say("binBook ${book.name}")
-                }
-                "restoreBook" -> if (book != null && book.binned) {
-                    store.restoreBook(book.id)
-                    book.binned = false
-                    say("restoreBook ${book.name}")
-                }
-                "deleteBookForever" -> if (book != null && book.binned) {
-                    store.deleteBookForever(book.id)
-                    books -= book
-                    say("deleteBookForever ${book.name}")
-                    // A book is only a tag: its poems stay, and the binned ones stay in the bin.
-                    other.live += book.live
-                    other.bin += book.bin
-                    (book.live + book.bin).forEach {
-                        assertNotNull(fail(step, "poem ${it.title} should outlive its book"), db.poemDao().poem(it.id))
-                    }
-                }
                 "importBook" -> {
                     val n = random.nextInt(0, 5)
                     val name = "I${counter++}"
                     val imported = List(n) { ImportedPoem("IP${counter++}", "ib $it", random.nextLong(0, 5_000)) }
                     val id = store.importBook(name, random.nextInt(), imported, 0)
-                    val mb = MBook(id, name, 0)
-                    val storedColor = store.observeBooks().first().single { it.id == id }.color!!
-                    mb.color = storedColor
-                    store.poems(id).forEach { mb.live += MPoem(it.id, it.title, it.body) }
-                    books += mb
+                    assertEquals(fail(step, "an import of no poems makes no book"), n > 0, db.bookDao().count(id) == 1)
+                    if (n > 0) {
+                        val mb = MBook(id, name, 0)
+                        mb.hadPoem = true
+                        mb.color = store.observeBooks().first().single { it.id == id }.color!!
+                        store.poems(id).forEach { mb.live += MPoem(it.id, it.title, it.body) }
+                        books += mb
+                    }
                     say("importBook $name ($n)")
                 }
             }
@@ -175,31 +158,19 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
 
         suspend fun verify(step: Int) {
             val shelf = store.observeBooks().first().associateBy { it.id }
-            val binBooks = store.observeBinBooks().first().associateBy { it.id }
             val binPoems = store.observeBinPoems().first().associateBy { it.id }
 
+            // A book is on the shelf only while a live poem has its tag.
             assertEquals(
                 fail(step, "shelf books"),
-                books.filter { !it.binned }.map { it.id }.toSet() + (if (other.live.isEmpty()) emptySet() else setOf(OtherBookId)),
+                books.filter { it.live.isNotEmpty() }.map { it.id }.toSet(),
                 shelf.keys,
             )
-            assertEquals(fail(step, "poems of Other"), other.live.map { Poem(it.id, it.title, it.body) }, store.poems(OtherBookId))
-            assertEquals(fail(step, "pages of Other"), range(other.live.size), pages(OtherBookId))
-            assertEquals(fail(step, "bin books"), books.filter { it.binned }.map { it.id }.toSet(), binBooks.keys)
-            assertEquals(
-                fail(step, "bin poems"),
-                (books + other).flatMap { b -> b.bin.map { it.id } }.toSet(),
-                binPoems.keys,
-            )
+            assertEquals(fail(step, "bin poems"), books.flatMap { b -> b.bin.map { it.id } }.toSet(), binPoems.keys)
 
             for (b in books) {
-                val shown = if (b.binned) binBooks.getValue(b.id) else shelf.getValue(b.id)
-                if (b.binned) {
-                    assertEquals(fail(step, "bin name ${b.name}"), b.name, (shown as BinBook).name)
-                    assertEquals(fail(step, "bin poem count ${b.name}"), b.live.size, shown.poemCount)
-                    assertEquals(fail(step, "bin colour ${b.name}"), b.color, shown.color)
-                } else {
-                    shown as Book
+                assertEquals(fail(step, "row of ${b.name}"), 1, db.bookDao().count(b.id))
+                shelf[b.id]?.let { shown ->
                     assertEquals(fail(step, "name ${b.name}"), b.name, shown.name)
                     assertEquals(fail(step, "colour ${b.name}"), b.color, shown.color)
                     assertEquals(fail(step, "poem count ${b.name}"), b.live.size, shown.poemCount)
@@ -211,7 +182,6 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
                     store.poems(b.id),
                 )
                 assertEquals(fail(step, "pages of ${b.name}"), range(b.live.size), pages(b.id))
-                assertEquals(fail(step, "titles of ${b.name}"), b.live.map { it.title }, store.poemTitles(b.id))
 
                 for (p in b.live + b.bin) {
                     val history = store.observeHistory(p.id).first()
@@ -244,13 +214,12 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
 
     private val mixed = mapOf(
         "createBook" to 3, "newPoem" to 10, "editPoem" to 8, "binPoem" to 5, "restorePoem" to 4,
-        "deletePoemForever" to 2, "reorder" to 5, "setNotes" to 3, "editBook" to 2, "binBook" to 2,
-        "restoreBook" to 2, "deleteBookForever" to 1, "importBook" to 1,
+        "deletePoemForever" to 2, "reorder" to 5, "setNotes" to 3, "editBook" to 2, "importBook" to 1,
     )
 
     private val binHeavy = mapOf(
         "createBook" to 2, "newPoem" to 8, "binPoem" to 10, "restorePoem" to 9, "deletePoemForever" to 3,
-        "reorder" to 3, "binBook" to 3, "restoreBook" to 3,
+        "reorder" to 3,
     )
 
     private val editHeavy = mapOf(
@@ -262,8 +231,8 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
     )
 
     private val bookHeavy = mapOf(
-        "createBook" to 6, "newPoem" to 6, "editBook" to 6, "binBook" to 6, "restoreBook" to 6,
-        "deleteBookForever" to 4, "importBook" to 3, "binPoem" to 2,
+        "createBook" to 6, "newPoem" to 6, "editBook" to 6, "importBook" to 3, "binPoem" to 4,
+        "restorePoem" to 3, "deletePoemForever" to 6,
     )
 
     @Test

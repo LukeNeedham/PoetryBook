@@ -2,7 +2,6 @@ package com.lukeneedham.poetrybook.di
 
 import com.lukeneedham.poetrybook.data.HistoryRepository
 import com.lukeneedham.poetrybook.data.PoetryRepository
-import com.lukeneedham.poetrybook.ui.bin.BinBookViewModel
 import com.lukeneedham.poetrybook.ui.bin.BinPoemViewModel
 import com.lukeneedham.poetrybook.ui.bin.BinViewModel
 import com.lukeneedham.poetrybook.ui.book.BookViewModel
@@ -32,7 +31,6 @@ object KoinModules {
         viewModel { (bookId: String, poemToShow: String?) -> BookViewModel(bookId, poemToShow, get(), get()) }
         viewModel { (poemId: String?) -> EditPoemViewModel(poemId, get()) }
         viewModel { (poemId: String) -> HistoryViewModel(poemId, get(), get()) }
-        viewModel { (bookId: String) -> BinBookViewModel(bookId, get()) }
         viewModel { (poemId: String) -> BinPoemViewModel(poemId, get()) }
     }
 

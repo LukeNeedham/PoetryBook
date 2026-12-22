@@ -7,7 +7,6 @@ import com.lukeneedham.common.ui.CrashesPage
 import com.lukeneedham.common.ui.DebugPage
 import com.lukeneedham.common.ui.LogsPage
 import com.lukeneedham.poetrybook.BuildConfig
-import com.lukeneedham.poetrybook.ui.bin.BinBookPage
 import com.lukeneedham.poetrybook.ui.bin.BinPage
 import com.lukeneedham.poetrybook.ui.bin.BinPoemPage
 import com.lukeneedham.poetrybook.ui.book.BookPage
@@ -74,13 +73,10 @@ fun Router(backStack: NavBackStack<NavKey>, route: Route) {
 
         Route.Bin -> BinPage(
             onBack = ::onBack,
-            onOpenBook = { navigateTo(Route.BinBook(it)) },
             onOpenPoem = { navigateTo(Route.BinPoem(it)) },
         )
 
         is Route.BinPoem -> BinPoemPage(route.poemId, onBack = ::onBack)
-
-        is Route.BinBook -> BinBookPage(route.bookId, onBack = ::onBack)
 
         Route.Debug -> DebugPage(
             onBack = ::onBack,

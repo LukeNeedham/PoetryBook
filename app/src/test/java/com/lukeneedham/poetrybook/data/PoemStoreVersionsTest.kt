@@ -317,6 +317,7 @@ class PoemStoreVersionsTest : DatabaseTestBase() {
     fun `saving into one book does not change another books last updated time`() = test {
         val one = newBook("One")
         val two = newBook("Two")
+        write(two, "x") // at the start time, so that Two is on the shelf
         clock = 5_000
         store.save(one, Poem("p", "A"))
         val times = store.observeBooks().first().associate { it.name to it.updatedAt }

@@ -107,7 +107,6 @@ import com.lukeneedham.poetrybook.ui.theme.AppTheme
  *
  * @param sort how [books] are ordered, which the caller does; [onSortChange] is called when the user picks another.
  * @param onNewPoem opens the page to write a new poem.
- * @param onDeleteBook moves a book to the bin, its poems staying; reports whether that worked.
  * @param onEditBook renames a book and gives it a cover colour (ARGB); reports whether that worked.
  */
 @Composable
@@ -120,7 +119,6 @@ internal fun ShelfPageContent(
     onOpenBook: (Book) -> Unit,
     onNewPoem: () -> Unit,
     onEditBook: (book: Book, name: String, color: Int, onDone: (Boolean) -> Unit) -> Unit,
-    onDeleteBook: (book: Book, onDone: (Boolean) -> Unit) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit,
     modifier: Modifier = Modifier,
@@ -132,7 +130,6 @@ internal fun ShelfPageContent(
     val gridState = rememberLazyGridState()
     val currentColumns = rememberUpdatedState(columns)
     val currentOnColumnsChange = rememberUpdatedState(onColumnsChange)
-    var deleting by remember { mutableStateOf<Book?>(null) }
 
     // Going back from the editor drops what was typed.
     BackHandler(enabled = editing != null) {
@@ -193,9 +190,8 @@ internal fun ShelfPageContent(
                         placeholder = stringResource(R.string.book_name),
                         viewportHeight = { gridState.layoutInfo.viewportSize.height },
                         initialColor = coverColor(book),
-                        // Other holds the poems with no tag, so it only gets a colour and can't be deleted.
+                        // Other holds the poems with no tag, so it only gets a colour.
                         nameEditable = !book.isOther,
-                        onDelete = if (book.isOther) null else ({ deleting = book }),
                         failed = failed,
                         onConfirm = { name, color, onDone ->
                             failed = false
@@ -222,29 +218,6 @@ internal fun ShelfPageContent(
             }
         }
     }
-
-    deleting?.let { book ->
-        DeleteBookDialog(
-            book = book,
-            onConfirm = {
-                deleting = null
-                failed = false
-                onDeleteBook(book) { ok -> if (ok) editing = null else failed = true }
-            },
-            onDismiss = { deleting = null },
-        )
-    }
-}
-
-@Composable
-private fun DeleteBookDialog(book: Book, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.delete_book_title, book.name)) },
-        text = { Text(pluralStringResource(R.plurals.delete_book_message, book.poemCount, book.poemCount)) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.delete)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
 }
 
 @Composable
@@ -469,7 +442,6 @@ private fun NewPoemTile(onClick: () -> Unit) {
  * @param viewportHeight the height of the area the book scrolls in, which changes as the keyboard
  * opens.
  * @param nameEditable false for a book whose name can't change (Misc), which then only gets a colour.
- * @param onDelete if not null, a bin in the corner of the book calls it.
  * @param onConfirm called with the name and colour; call its `onDone` argument when finished so
  * the buttons can be used again.
  */
@@ -481,7 +453,6 @@ private fun BookEditor(
     placeholder: String,
     viewportHeight: () -> Int,
     nameEditable: Boolean = true,
-    onDelete: (() -> Unit)? = null,
     failed: Boolean,
     onConfirm: (name: String, color: Color, onDone: () -> Unit) -> Unit,
     onCancel: () -> Unit,
@@ -578,18 +549,6 @@ private fun BookEditor(
         val buttonSize = (48.dp * scale).coerceAtLeast(22.dp)
         val iconSize = (24.dp * scale).coerceAtLeast(14.dp)
         val circleSize = (32.dp * scale).coerceAtLeast(16.dp)
-
-        if (onDelete != null) {
-            EditorButton(
-                painter = painterResource(R.drawable.ic_trash),
-                description = stringResource(R.string.delete_book),
-                tint = colors.paper.text,
-                buttonSize = buttonSize,
-                iconSize = iconSize,
-                onClick = onDelete,
-                modifier = Modifier.align(Alignment.TopEnd),
-            )
-        }
 
         Column(
             modifier = Modifier
@@ -688,7 +647,6 @@ private fun Preview() {
             onColumnsChange = {},
             onSortChange = {},
             onOpenBook = {},
-            onDeleteBook = { _, _ -> },
             onNewPoem = {},
             onEditBook = { _, _, _, _ -> },
             onOpenSettings = {},

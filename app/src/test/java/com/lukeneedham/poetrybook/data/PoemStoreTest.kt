@@ -322,57 +322,6 @@ class PoemStoreTest : DatabaseTestBase() {
         assertTrue(store.observeBinPoems().first().isEmpty())
     }
 
-    // --- The bin: books ---
-
-    @Test
-    fun `binning a book takes it off the shelf and restoring brings it back with its poems`() = test {
-        val book = newBook("Autumn")
-        write(book, "A"); write(book, "B")
-
-        store.binBook(book)
-        assertTrue(store.observeBooks().first().isEmpty())
-        val binned = store.observeBinBooks().first().single()
-        assertEquals("Autumn", binned.name)
-        assertEquals(2, binned.poemCount)
-
-        store.restoreBook(book)
-        assertTrue(store.observeBinBooks().first().isEmpty())
-        assertEquals(2, store.observeBooks().first().single().poemCount)
-        assertEquals(listOf("A", "B"), titles(book))
-    }
-
-    @Test
-    fun `poems binned on their own stay in the bin while their book is in the bin`() = test {
-        val book = newBook()
-        write(book, "A"); val b = write(book, "B")
-        store.binPoem(b.id)
-
-        store.binBook(book)
-        assertEquals(listOf(b.id), store.observeBinPoems().first().map { it.id })
-
-        store.restoreBook(book)
-        assertEquals(listOf(b.id), store.observeBinPoems().first().map { it.id })
-    }
-
-    @Test
-    fun `deleting a book for good keeps its poems and their versions, without the tag`() = test {
-        val book = newBook()
-        val a = write(book, "A")
-        val b = write(book, "B")
-        store.binPoem(b.id)
-        val version = store.observeHistory(a.id).first().single()
-        store.binBook(book)
-
-        store.deleteBookForever(book)
-
-        assertTrue(store.observeBinBooks().first().isEmpty())
-        assertNotNull(db.poemDao().poem(a.id))
-        assertNotNull(db.poemDao().poem(b.id))
-        assertNotNull(store.version(a.id, version.createdAt))
-        assertEquals(setOf(OtherBookId), store.bookIdsOf(a.id))
-        assertEquals(listOf(b.id), store.observeBinPoems().first().map { it.id })
-    }
-
     @Test
     fun `editing a book changes its name and colour only`() = test {
         val book = newBook("Old")

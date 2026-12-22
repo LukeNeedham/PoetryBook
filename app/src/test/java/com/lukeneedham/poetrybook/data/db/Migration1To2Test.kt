@@ -79,6 +79,7 @@ class Migration1To2Test {
     private fun fillVersion1() {
         db.execSQL("INSERT INTO books (id, name, color, updatedAt, deletedAt) VALUES ('b1', 'One', 5, 10, NULL)")
         db.execSQL("INSERT INTO books (id, name, color, updatedAt, deletedAt) VALUES ('b2', 'Two', NULL, 20, 30)")
+        db.execSQL("INSERT INTO books (id, name, color, updatedAt, deletedAt) VALUES ('b3', 'Empty', NULL, 40, NULL)")
         db.execSQL("INSERT INTO poems (id, bookId, position, notes, deletedAt) VALUES ('p1', 'b1', 0, 'n1', NULL)")
         db.execSQL("INSERT INTO poems (id, bookId, position, notes, deletedAt) VALUES ('p2', 'b1', 1, '', NULL)")
         db.execSQL("INSERT INTO poems (id, bookId, position, notes, deletedAt) VALUES ('p3', 'b2', 0, 'n3', NULL)")
@@ -113,9 +114,10 @@ class Migration1To2Test {
             },
         )
         assertEquals(
-            listOf("b1|One|5|10|null", "b2|Two|null|20|30"),
-            query("SELECT id, name, color, updatedAt, deletedAt FROM books ORDER BY id") {
-                "${it.getString(0)}|${it.getString(1)}|${it.getString(2)}|${it.getString(3)}|${it.getString(4)}"
+            // Book b2 was in the bin and is a normal book again. The empty book b3 is gone: a book exists only while a poem has it.
+            listOf("b1|One|5|10", "b2|Two|null|20"),
+            query("SELECT id, name, color, updatedAt FROM books ORDER BY id") {
+                "${it.getString(0)}|${it.getString(1)}|${it.getString(2)}|${it.getString(3)}"
             },
         )
     }

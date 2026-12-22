@@ -40,20 +40,17 @@ import com.lukeneedham.poetrybook.R
 import com.lukeneedham.poetrybook.ui.book.formatTimestamp
 import androidx.compose.ui.tooling.preview.Preview
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
-import com.lukeneedham.poetrybook.data.BinBook
 import com.lukeneedham.poetrybook.data.BinPoem
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * The bin: deleted books, then deleted poems. Tap one to preview it and restore it or delete it
- * for good. There is deliberately no way to empty the whole bin at once.
+ * The bin: deleted poems. Tap one to preview it and restore it or delete it for good. There is deliberately no way to empty the whole bin at once.
  */
 @Composable
 fun BinPage(
     onBack: () -> Unit,
-    onOpenBook: (bookId: String) -> Unit,
     onOpenPoem: (poemId: String) -> Unit,
 ) {
     val viewModel = koinViewModel<BinViewModel>()
-    BinPageContent(viewModel.binBooks, viewModel.binPoems, onBack, onOpenBook, onOpenPoem)
+    BinPageContent(viewModel.binPoems, onBack, onOpenPoem)
 }

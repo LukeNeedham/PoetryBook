@@ -11,7 +11,6 @@ data class BookRow(
     val name: String,
     val color: Int?,
     val updatedAt: Long,
-    val deletedAt: Long?,
     val poemCount: Int,
 )
 
@@ -53,20 +52,13 @@ private const val LATEST = "v.createdAt = (SELECT MAX(createdAt) FROM poem_versi
 
 @Dao
 interface BookDao {
+    /** The books on the shelf: those with at least one live poem. */
     @Query(
-        "SELECT b.id, b.name, b.color, b.updatedAt, b.deletedAt, " +
+        "SELECT b.id, b.name, b.color, b.updatedAt, " +
             "(SELECT COUNT(*) FROM poem_books pb WHERE pb.bookId = b.id AND pb.position IS NOT NULL) AS poemCount " +
-            "FROM books b WHERE b.deletedAt IS NULL AND (b.id <> '$OtherBookId' OR EXISTS " +
-            "(SELECT 1 FROM poem_books pb WHERE pb.bookId = b.id AND pb.position IS NOT NULL))",
+            "FROM books b WHERE EXISTS (SELECT 1 FROM poem_books pb WHERE pb.bookId = b.id AND pb.position IS NOT NULL)",
     )
     fun observeShelf(): Flow<List<BookRow>>
-
-    @Query(
-        "SELECT b.id, b.name, b.color, b.updatedAt, b.deletedAt, " +
-            "(SELECT COUNT(*) FROM poem_books pb WHERE pb.bookId = b.id AND pb.position IS NOT NULL) AS poemCount " +
-            "FROM books b WHERE b.deletedAt IS NOT NULL ORDER BY b.deletedAt DESC",
-    )
-    fun observeBin(): Flow<List<BookRow>>
 
     @Insert
     suspend fun insert(book: BookEntity)
@@ -80,12 +72,15 @@ interface BookDao {
     @Query("UPDATE books SET updatedAt = :at WHERE id = :id")
     suspend fun touch(id: String, at: Long)
 
-    @Query("UPDATE books SET deletedAt = :at WHERE id = :id")
-    suspend fun setDeletedAt(id: String, at: Long?)
-
-    /** Removes the book for good. Its poems stay; they just lose this tag. */
-    @Query("DELETE FROM books WHERE id = :id")
-    suspend fun delete(id: String)
+    /**
+     * Removes the book if no poem, live or in the bin, has its tag any more. The book Other is
+     * never removed.
+     */
+    @Query(
+        "DELETE FROM books WHERE id = :id AND id <> '$OtherBookId' " +
+            "AND NOT EXISTS (SELECT 1 FROM poem_books WHERE bookId = :id)",
+    )
+    suspend fun deleteIfUnused(id: String)
 }
 
 @Dao
@@ -160,7 +155,7 @@ interface PoemDao {
         "SELECT p.id, b.id AS bookId, MIN(b.name) AS bookName, b.color AS bookColor, v.title, v.body FROM poems p " +
             "JOIN poem_versions v ON v.poemId = p.id AND $LATEST " +
             "LEFT JOIN poem_books pb ON pb.poemId = p.id AND pb.position IS NOT NULL " +
-            "LEFT JOIN books b ON b.id = pb.bookId AND b.deletedAt IS NULL " +
+            "LEFT JOIN books b ON b.id = pb.bookId " +
             "WHERE p.deletedAt IS NULL GROUP BY p.id",
     )
     suspend fun searchable(): List<SearchRow>

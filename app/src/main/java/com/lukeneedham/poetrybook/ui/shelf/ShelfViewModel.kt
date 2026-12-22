@@ -50,10 +50,4 @@ class ShelfViewModel(private val poetry: PoetryRepository) : ViewModel() {
     fun editBook(book: Book, name: String, color: Int, onDone: (Boolean) -> Unit) {
         viewModelScope.launch { onDone(poetry.editBook(book.id, name, color)) }
     }
-
-    /** Moves [book] to the bin and calls [onDone] with whether that worked. */
-    fun deleteBook(book: Book, onDone: (Boolean) -> Unit) {
-        if (book.isOther) return onDone(false) // Other can't be deleted
-        viewModelScope.launch { onDone(poetry.binBook(book.id)) }
-    }
 }

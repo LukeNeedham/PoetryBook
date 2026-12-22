@@ -30,15 +30,6 @@ data class BinPoem(
     val deletedAt: Long,
 )
 
-/** A deleted book waiting in the bin. [poemCount] counts its poems that weren't deleted on their own first. */
-data class BinBook(
-    val id: String,
-    val name: String,
-    val color: Int?,
-    val poemCount: Int,
-    val deletedAt: Long,
-)
-
 /** True if saving [title] and [body] would change a poem whose latest version is [latest]. */
 fun isNewVersion(latest: PoemVersion?, title: String, body: String): Boolean =
     latest == null || latest.title != title || latest.body != body

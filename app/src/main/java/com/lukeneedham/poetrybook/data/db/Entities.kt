@@ -19,15 +19,16 @@ const val OtherBookName = "Other"
  *
  * - [color] is the cover colour as ARGB; null means "never chosen", and the UI derives a default from the name.
  * - [updatedAt] is deliberately stored rather than derived from the poems' versions: the shelf sorts
- *   by it, and it must also survive imports (which set it from file times) and moves to the bin.
- * - [deletedAt] is null for a live book. A non-null value means the book is in the bin since then.
- *   Its poems are not touched when it is binned, so restoring the book brings back exactly what was in it.
+ *   by it, and it must also survive imports (which set it from file times) and poems moving to the bin.
  *
- * A book is a tag: the poems in it are the poems that have it ([PoemBookEntity]).
+ * A book is a tag: the poems in it are the poems that have it ([PoemBookEntity]). There is no way
+ * to delete a book. It is on the shelf only while a live poem has its tag; a poem in the bin keeps
+ * its tags, so the book comes back when the poem is restored. The row is deleted when no poem at all,
+ * live or in the bin, has the tag any more, and that is the only way a book goes.
  *
  * One book is special: [OtherBookId], called [OtherBookName]. A poem is never without a tag: a poem
  * with no other tag has this one, and loses it as soon as it gets another. It is made when the first
- * poem needs it, can't be binned or deleted, and is on the shelf only while a live poem has it.
+ * poem needs it, and unlike the others its row is never deleted.
  *
  * Book names are not unique: two books may share a name.
  */
@@ -37,7 +38,6 @@ data class BookEntity(
     val name: String,
     val color: Int?,
     val updatedAt: Long,
-    val deletedAt: Long? = null,
 )
 
 /**

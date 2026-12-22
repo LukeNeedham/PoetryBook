@@ -17,7 +17,6 @@ erDiagram
         TEXT name
         INTEGER color "ARGB, NULL = not chosen"
         INTEGER updatedAt "epoch ms"
-        INTEGER deletedAt "NULL = live, else in the bin since"
     }
     poems {
         TEXT id PK "random UUID"
@@ -48,14 +47,22 @@ A book on the shelf.
 | `name` | TEXT, NOT NULL | Not unique: two books may share a name. |
 | `color` | INTEGER, NULL | Cover colour as ARGB. NULL means the user never picked one; the UI derives a default from the name, so the default isn't frozen into the data. |
 | `updatedAt` | INTEGER, NOT NULL | When a poem in the book last changed (or the book was made). **Stored on purpose**, a denormalised value: the shelf sorts by it, an import sets it from the files' times, and it must not jump when a poem is binned or restored. Deriving it from `MAX(poem_versions.createdAt)` would be a three-table aggregate per book per shelf refresh and could not represent those cases. |
-| `deletedAt` | INTEGER, NULL | Soft delete. NULL = live; otherwise the book is in the bin since that time. |
+
+### When a book exists
+A book is a tag, and **it exists only while a poem has its tag**. Nothing deletes a book by hand and there is no book bin:
+- **On the shelf:** only while a *live* poem has the tag (`observeShelf` requires a `poem_books` row with a page). When the
+  last live poem leaves the book, by being binned or untagged, the book is off the shelf. If that poem is binned it keeps its
+  tag, so the book is still in the table, with its name and colour, and **comes back when the poem is restored**.
+- **In the table:** the row is deleted (`BookDao.deleteIfUnused`) when *no poem at all*, live or binned, has the tag any more:
+  after the last poem is untagged, or deleted for good. An import of a folder with no poems makes no book.
+- **New tags** are made together with the poem that gets them (`savePoem` / `setBooks` with `newTags`), in one transaction,
+  so no book is ever made empty.
 
 ### The book Other
 One book is special: id `other`, name `Other`. **A poem is never without a tag**: a poem with no other tag is in Other,
 and it leaves Other as soon as it gets another tag (`PoemStore.keepOtherTagRight`, run after every change of a poem's
-tags). The row is made by the first poem that needs it, and Other can't be binned or deleted (the store ignores both). The shelf query
-hides it while no live poem is in it, so it is on the shelf exactly as long as some poem has that tag. Nothing chooses it:
-the tag chooser doesn't offer it, and the poems of a book that is deleted for good that have no other tag are moved into it.
+tags). The row is made by the first poem that needs it and is never deleted, even when it has no poem. The shelf shows it on the
+same rule as every book. Nothing chooses it: the tag chooser doesn't offer it.
 
 ### `poems`
 The identity of a poem, plus what belongs to the poem as a whole rather than to one version. A poem
@@ -114,7 +121,7 @@ let the two drift apart. The cost is a lookup of the newest version, which is an
 - Every poem has at least one version: a poem row and its first version are inserted in the same transaction.
 - A new version is written only if the title or body differs from the newest one (`isNewVersion`). Versions are never updated or deleted individually.
 - Binning is a soft delete (`deletedAt`), reversible; "delete forever" is a real `DELETE` and cascades.
-- A book is a tag. Binning a book leaves its poems untouched, and so does wiping it for good: the poems just lose that tag, and a poem left with no tag goes to the book Other.
+- A book is a tag, and exists only while a poem has its tag (see [When a book exists](#when-a-book-exists)). A poem left with no tag goes to the book Other.
 - Binning a poem sets its `position` to NULL in every book it is in and closes the gap in each (park, then settle). Restoring appends: the poem gets the next page of each of its books (the live count). **A restored poem does not get its old pages back**; that was a deliberate simplification, so a binned poem stores no stale page.
 - A poem that gains a tag gets the next page of that book; one that loses a tag closes the gap it leaves.
 - Live pages are always exactly 0..n-1 per book. `reorder` rebuilds them from the order it is given and appends any live poem missing from that list, so the pages stay complete.

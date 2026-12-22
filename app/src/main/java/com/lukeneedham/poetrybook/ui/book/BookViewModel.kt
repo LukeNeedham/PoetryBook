@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lukeneedham.poetrybook.data.Book
+import com.lukeneedham.poetrybook.data.NewTag
 import com.lukeneedham.poetrybook.data.HistoryList
 import com.lukeneedham.poetrybook.data.HistoryRepository
 import com.lukeneedham.poetrybook.data.Poem
@@ -17,6 +18,7 @@ import com.lukeneedham.poetrybook.data.db.OtherBookName
 import com.lukeneedham.poetrybook.data.sortedFor
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 /**
  * One book being read: the poems that have its tag. The poems live in the database; this keeps
@@ -163,15 +165,14 @@ class BookViewModel(
             setTags(id, selectedTagIds + existing.id)
             return
         }
-        viewModelScope.launch {
-            val created = poetry.createBook(trimmed) ?: return@launch
-            if (taggedPoemId == id) setTags(id, selectedTagIds + created.id)
-        }
+        // The book is made together with the poem getting it, so no book is ever made without a poem.
+        val tag = NewTag(UUID.randomUUID().toString(), trimmed)
+        setTags(id, selectedTagIds + tag.id, listOf(tag))
     }
 
-    private fun setTags(poemId: String, tagIds: Set<String>) {
+    private fun setTags(poemId: String, tagIds: Set<String>, newTags: List<NewTag> = emptyList()) {
         selectedTagIds = tagIds
-        poetry.setBooks(poemId, tagIds)
+        poetry.setBooks(poemId, tagIds, newTags)
     }
 
     /**

@@ -25,16 +25,17 @@ class PoemStoreImportTest : DatabaseTestBase() {
     }
 
     @Test
-    fun `an empty import is an empty book`() = test {
+    fun `an import with no poems makes no book`() = test {
         val id = store.importBook("Empty", color = null, imported = emptyList(), updatedAt = 0)
         assertTrue(store.poems(id).isEmpty())
-        assertEquals(0, shelf().single().poemCount)
+        assertTrue(shelf().isEmpty())
+        assertEquals(0, db.bookDao().count(id))
     }
 
     @Test
     fun `the name is trimmed and the colour kept or left unset`() = test {
-        store.importBook("  Padded  ", color = 0x0A0B0C, imported = emptyList(), updatedAt = 0)
-        store.importBook("Plain", color = null, imported = emptyList(), updatedAt = 0)
+        store.importBook("  Padded  ", color = 0x0A0B0C, imported = imported("a"), updatedAt = 0)
+        store.importBook("Plain", color = null, imported = imported("b"), updatedAt = 0)
         val byName = shelf().associateBy { it.name }
         assertEquals(0x0A0B0C, byName.getValue("Padded").color)
         assertNull(byName.getValue("Plain").color)
@@ -43,8 +44,8 @@ class PoemStoreImportTest : DatabaseTestBase() {
     @Test
     fun `the books updated time is the given time, or now if none`() = test {
         clock = 8_000
-        store.importBook("Dated", color = null, imported = emptyList(), updatedAt = 3_000)
-        store.importBook("Undated", color = null, imported = emptyList(), updatedAt = 0)
+        store.importBook("Dated", color = null, imported = imported("a"), updatedAt = 3_000)
+        store.importBook("Undated", color = null, imported = imported("b"), updatedAt = 0)
         val byName = shelf().associateBy { it.name }
         assertEquals(3_000L, byName.getValue("Dated").updatedAt)
         assertEquals(8_000L, byName.getValue("Undated").updatedAt)
@@ -143,10 +144,12 @@ class PoemStoreImportTest : DatabaseTestBase() {
             ),
         )
         assertEquals(3, idsBack.size)
-        assertEquals(listOf("One", "Two", "Three"), idsBack.map { id -> shelf().single { it.id == id }.name })
+        // Three has no poems, so it makes no book.
+        assertEquals(listOf("One", "Two"), idsBack.take(2).map { id -> shelf().single { it.id == id }.name })
         assertEquals(listOf("a", "b"), titles(idsBack[0]))
         assertEquals(listOf("c"), titles(idsBack[1]))
         assertTrue(titles(idsBack[2]).isEmpty())
+        assertEquals(2, shelf().size)
     }
 
     @Test

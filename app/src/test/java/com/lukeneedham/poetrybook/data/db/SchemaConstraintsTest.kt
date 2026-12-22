@@ -31,6 +31,12 @@ class SchemaConstraintsTest : DatabaseTestBase() {
             }
         }
 
+    /** How many rows `books` has, with or without poems: the shelf shows only those with a live poem. */
+    private fun bookRows(): Int = query("SELECT COUNT(*) AS n FROM books").single().getValue("n")!!.toInt()
+
+    /** Deletes the row of a book whatever poems have it, as the database allows (the app never does). */
+    private fun deleteBookRow(id: String) = db.openHelper.writableDatabase.execSQL("DELETE FROM books WHERE id = ?", arrayOf(id))
+
     private fun book(id: String = newId(), name: String = "Book") =
         BookEntity(id = id, name = name, color = null, updatedAt = 1)
 
@@ -67,12 +73,11 @@ class SchemaConstraintsTest : DatabaseTestBase() {
     @Test
     fun `books has the documented columns`() {
         val columns = query("PRAGMA table_info(books)").associate { it["name"]!! to it }
-        assertEquals(setOf("id", "name", "color", "updatedAt", "deletedAt"), columns.keys)
+        assertEquals(setOf("id", "name", "color", "updatedAt"), columns.keys)
         assertEquals("1", columns.getValue("id")["pk"])
         assertEquals("1", columns.getValue("name")["notnull"])
         assertEquals("0", columns.getValue("color")["notnull"])
         assertEquals("1", columns.getValue("updatedAt")["notnull"])
-        assertEquals("0", columns.getValue("deletedAt")["notnull"])
         assertEquals("TEXT", columns.getValue("id")["type"])
         assertEquals("INTEGER", columns.getValue("color")["type"])
     }
@@ -182,7 +187,7 @@ class SchemaConstraintsTest : DatabaseTestBase() {
     fun `book names do not have to be unique`() = test {
         books.insert(book("b1", "Same"))
         books.insert(book("b2", "Same"))
-        assertEquals(2, books.observeShelf().first().size)
+        assertEquals(2, bookRows())
     }
 
     // --- Foreign keys ---
@@ -215,6 +220,40 @@ class SchemaConstraintsTest : DatabaseTestBase() {
     // --- Cascades ---
 
     @Test
+    fun `a book is on the shelf only while a live poem is in it`() = test {
+        books.insert(book("b"))
+        assertTrue(books.observeShelf().first().isEmpty())
+
+        addPoem("p", "b", 0)
+        assertEquals(listOf("b"), books.observeShelf().first().map { it.id })
+
+        poems.setPosition("p", "b", null) // the poem is in the bin
+        assertTrue(books.observeShelf().first().isEmpty())
+    }
+
+    @Test
+    fun `deleteIfUnused deletes a book no poem has, and only that`() = test {
+        books.insert(book("empty"))
+        books.insert(book("used"))
+        books.insert(book("binnedOnly"))
+        addPoem("p1", "used", 0)
+        addPoem("p2", "binnedOnly", null, deletedAt = 2)
+
+        books.deleteIfUnused("empty")
+        books.deleteIfUnused("used")
+        books.deleteIfUnused("binnedOnly")
+
+        assertEquals(setOf("used", "binnedOnly"), query("SELECT id FROM books").map { it.getValue("id") }.toSet())
+    }
+
+    @Test
+    fun `deleteIfUnused never deletes Other`() = test {
+        books.insert(BookEntity(OtherBookId, OtherBookName, color = null, updatedAt = 1))
+        books.deleteIfUnused(OtherBookId)
+        assertEquals(1, bookRows())
+    }
+
+    @Test
     fun `deleting a book removes its tags but keeps its poems and their versions`() = test {
         books.insert(book("b"))
         addPoem("p1", "b", 0)
@@ -223,7 +262,7 @@ class SchemaConstraintsTest : DatabaseTestBase() {
         poems.insert(PoemVersionEntity("p1", 2, "a2", "x"))
         poems.insert(PoemVersionEntity("p2", 1, "b", "y"))
 
-        books.delete("b")
+        deleteBookRow("b")
 
         assertNotNull(poems.poem("p1"))
         assertNotNull(poems.poem("p2"))
@@ -240,7 +279,7 @@ class SchemaConstraintsTest : DatabaseTestBase() {
         poems.insert(PoemVersionEntity("p1", 1, "a", "x"))
         poems.insert(PoemVersionEntity("p2", 1, "b", "y"))
 
-        books.delete("b1")
+        deleteBookRow("b1")
 
         assertEquals(listOf("p2"), poems.liveIds("b2"))
         assertNotNull(poems.poem("p2"))
@@ -268,7 +307,7 @@ class SchemaConstraintsTest : DatabaseTestBase() {
         poems.delete("p")
 
         assertEquals("poem_books should be empty", "0", query("SELECT COUNT(*) AS n FROM poem_books").single()["n"])
-        assertEquals(2, books.observeShelf().first().size)
+        assertEquals(2, bookRows())
     }
 
     @Test
@@ -287,15 +326,17 @@ class SchemaConstraintsTest : DatabaseTestBase() {
         assertNull(poems.version("p1", 2))
         assertNotNull(poems.poem("p2"))
         assertNotNull(poems.version("p2", 1))
+        assertEquals(1, bookRows())
         assertEquals(1, books.observeShelf().first().size)
     }
 
     @Test
     fun `deleting something that is not there changes nothing`() = test {
         books.insert(book("b"))
-        books.delete("ghost")
+        deleteBookRow("ghost")
+        books.deleteIfUnused("ghost")
         poems.delete("ghost")
-        assertEquals(1, books.observeShelf().first().size)
+        assertEquals(1, bookRows())
     }
 
     // --- The unique page index ---
@@ -364,11 +405,10 @@ class SchemaConstraintsTest : DatabaseTestBase() {
     }
 
     @Test
-    fun `colour and deletion time may be null and are read back as null`() = test {
-        books.insert(BookEntity("b", "Book", color = null, updatedAt = 1, deletedAt = null))
-        val row = books.observeShelf().first().single()
-        assertNull(row.color)
-        assertNull(row.deletedAt)
+    fun `colour may be null and is read back as null`() = test {
+        books.insert(BookEntity("b", "Book", color = null, updatedAt = 1))
+        addPoem("p", "b", 0)
+        assertNull(books.observeShelf().first().single().color)
     }
 
     @Test
@@ -376,6 +416,7 @@ class SchemaConstraintsTest : DatabaseTestBase() {
         listOf(0, 1, -1, 0xFF112233.toInt(), Int.MIN_VALUE, Int.MAX_VALUE).forEach { color ->
             val id = newId()
             books.insert(BookEntity(id, "c$color", color = color, updatedAt = 1))
+            addPoem(newId(), id, 0)
             assertEquals(color, books.observeShelf().first().single { it.id == id }.color)
         }
     }
@@ -434,6 +475,7 @@ class SchemaConstraintsTest : DatabaseTestBase() {
     fun `book names and notes of every awkward kind survive`() = test {
         awkwardTexts.forEach { text ->
             val id = store.createBook(text, color = 0).id
+            write(id, "poem")
             val expected = text.trim()
             assertEquals(expected, store.observeBooks().first().single { it.id == id }.name)
         }

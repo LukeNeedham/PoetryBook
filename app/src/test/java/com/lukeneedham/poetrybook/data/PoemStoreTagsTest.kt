@@ -36,8 +36,9 @@ class PoemStoreTagsTest : DatabaseTestBase() {
         assertEquals(poem, store.poem(poem.id))
         assertTrue(titles(one).isEmpty())
         assertEquals(listOf("Loose"), titles(OtherBookId))
-        assertEquals(setOf(one, OtherBookId), store.observeBooks().first().map { it.id }.toSet())
-        assertEquals("Other", store.observeBooks().first().single { it.id == OtherBookId }.name)
+        // The book One has no poem, so only Other is on the shelf.
+        assertEquals(listOf(OtherBookId), store.observeBooks().first().map { it.id })
+        assertEquals("Other", store.observeBooks().first().single().name)
     }
 
     @Test
@@ -81,31 +82,66 @@ class PoemStoreTagsTest : DatabaseTestBase() {
     }
 
     @Test
-    fun `deleting a book for good sends the poems that had only its tag to Other`() = test {
+    fun `a poem losing its only real tag goes to Other and the book goes`() = test {
         val one = newBook("One"); val two = newBook("Two")
         val onlyOne = write(one, "Only one")
         val both = Poem(newId(), "Both", "text")
         store.savePoem(both, setOf(one, two))
-        store.binBook(one)
 
-        store.deleteBookForever(one)
+        store.setBooks(onlyOne.id, emptySet())
+        store.setBooks(both.id, setOf(two))
 
         assertEquals(setOf(OtherBookId), store.bookIdsOf(onlyOne.id))
         assertEquals(setOf(two), store.bookIdsOf(both.id))
         assertEquals(listOf("Only one"), titles(OtherBookId))
+        assertEquals(0, db.bookDao().count(one))
+        assertEquals(setOf(OtherBookId, two), store.observeBooks().first().map { it.id }.toSet())
     }
 
     @Test
-    fun `Other can be neither binned nor deleted`() = test {
-        val poem = Poem(newId(), "Loose", "text")
-        store.savePoem(poem, emptySet())
+    fun `a tag written with the poem is made with it`() = test {
+        val poem = Poem(newId(), "New", "text")
+        val tag = NewTag(newId(), "  Fresh ")
 
-        store.binBook(OtherBookId)
-        store.deleteBookForever(OtherBookId)
+        store.savePoem(poem, setOf(tag.id), listOf(tag))
 
-        assertEquals(listOf(OtherBookId), store.observeBooks().first().map { it.id })
-        assertTrue(store.observeBinBooks().first().isEmpty())
-        assertEquals(listOf("Loose"), titles(OtherBookId))
+        assertEquals(setOf(tag.id), store.bookIdsOf(poem.id))
+        assertEquals("Fresh", store.observeBooks().first().single().name)
+    }
+
+    @Test
+    fun `a written tag that the poem does not end up with is never made`() = test {
+        val poem = Poem(newId(), "New", "text")
+        val tag = NewTag(newId(), "Unused")
+
+        store.savePoem(poem, emptySet(), listOf(tag))
+
+        assertEquals(0, db.bookDao().count(tag.id))
+        assertEquals(setOf(OtherBookId), store.bookIdsOf(poem.id))
+    }
+
+    @Test
+    fun `a tag written for an existing poem is made with the change`() = test {
+        val one = newBook("One")
+        val a = write(one, "A")
+        val tag = NewTag(newId(), "Fresh")
+
+        store.setBooks(a.id, setOf(one, tag.id), listOf(tag))
+
+        assertEquals(setOf(one, tag.id), store.bookIdsOf(a.id))
+        assertEquals(setOf("One", "Fresh"), store.observeBooks().first().map { it.name }.toSet())
+    }
+
+    @Test
+    fun `a tag survives while only a binned poem has it and returns with the poem`() = test {
+        val one = newBook("One")
+        val a = write(one, "A")
+        store.binPoem(a.id)
+        assertTrue(store.observeBooks().first().isEmpty())
+
+        store.restorePoem(a.id)
+
+        assertEquals(listOf("One"), store.observeBooks().first().map { it.name })
     }
 
     @Test

@@ -39,13 +39,11 @@ sealed interface Route : NavKey {
     @Serializable
     data object Crashes : Route
 
-    /** Deleted books and poems. */
+    /** Deleted poems. */
     @Serializable
     data object Bin : Route
 
     @Serializable
     data class BinPoem(val poemId: String) : Route
 
-    @Serializable
-    data class BinBook(val bookId: String) : Route
 }

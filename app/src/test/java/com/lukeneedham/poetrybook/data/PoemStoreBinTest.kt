@@ -8,10 +8,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The bin: binning, restoring and deleting for good, for poems and for books. */
+/** The bin: binning, restoring and deleting for good poems, and what that does to books. */
 class PoemStoreBinTest : DatabaseTestBase() {
     private suspend fun binPoems() = store.observeBinPoems().first()
-    private suspend fun binBooks() = store.observeBinBooks().first()
     private suspend fun shelf() = store.observeBooks().first()
 
     // --- Poems: binning ---
@@ -308,213 +307,150 @@ class PoemStoreBinTest : DatabaseTestBase() {
         assertEquals(listOf("A", "C"), titles(book))
     }
 
-    // --- Books: binning and restoring ---
+    // --- Books and the poem bin together ---
+    // A book is on the shelf only while a live poem has its tag. A poem in the bin keeps its tags, so
+    // the book is still there for it to come back to; it is deleted when no poem has the tag at all.
+
+    private suspend fun bookRows(id: String) = db.bookDao().count(id)
 
     @Test
-    fun `binning a book moves it from the shelf to the bin with its details`() = test {
-        clock = 2_000
-        val id = store.createBook("Autumn", 0x112233).id
-        write(id, "A"); write(id, "B")
-        clock = 55_000
-        store.binBook(id)
+    fun `binning the last live poem of a book takes the book off the shelf but keeps the tag`() = test {
+        val id = newBook("Autumn", 0x112233)
+        val p = write(id, "A")
+
+        store.binPoem(p.id)
 
         assertTrue(shelf().isEmpty())
-        assertEquals(listOf(BinBook(id, "Autumn", 0x112233, poemCount = 2, deletedAt = 55_000)), binBooks())
+        assertEquals(1, bookRows(id))
+        assertEquals(setOf(id), store.bookIdsOf(p.id))
     }
 
     @Test
-    fun `binning a book leaves its poems and their pages untouched`() = test {
-        val id = store.createBook("A", 0).id
-        write(id, "1"); write(id, "2"); write(id, "3")
-        store.binBook(id)
-        assertEquals(listOf("1", "2", "3"), titles(id))
-        assertEquals(range(3), pages(id))
+    fun `restoring the poem brings the book back exactly as it was`() = test {
+        val id = newBook("Autumn", 0x112233)
+        val p = write(id, "A")
+        store.binPoem(p.id)
+
+        store.restorePoem(p.id)
+
+        val book = shelf().single()
+        assertEquals(id, book.id)
+        assertEquals("Autumn", book.name)
+        assertEquals(0x112233, book.color)
+        assertEquals(1, book.poemCount)
+        assertEquals(listOf("A"), titles(id))
     }
 
     @Test
-    fun `restoring a book puts it back on the shelf exactly as it was`() = test {
-        clock = 3_000
-        val id = store.createBook("A", 7).id
-        write(id, "1"); write(id, "2")
-        val before = shelf().single()
-        store.binBook(id)
-        store.restoreBook(id)
-
-        assertEquals(before, shelf().single())
-        assertTrue(binBooks().isEmpty())
-        assertEquals(listOf("1", "2"), titles(id))
-    }
-
-    @Test
-    fun `binning does not change the books updated time`() = test {
-        clock = 3_000
-        val id = store.createBook("A", 7).id
-        clock = 9_000
-        store.binBook(id)
-        store.restoreBook(id)
-        assertEquals(3_000L, shelf().single().updatedAt)
-    }
-
-    @Test
-    fun `the book bin lists newest deletion first`() = test {
-        val a = store.createBook("A", 0).id; val b = store.createBook("B", 0).id; val c = store.createBook("C", 0).id
-        clock = 10_000; store.binBook(b)
-        clock = 30_000; store.binBook(c)
-        clock = 20_000; store.binBook(a)
-        assertEquals(listOf("C", "A", "B"), binBooks().map { it.name })
-    }
-
-    @Test
-    fun `binning one book leaves the others on the shelf`() = test {
-        val a = store.createBook("A", 0).id
-        store.createBook("B", 0)
-        store.binBook(a)
-        assertEquals(listOf("B"), shelf().map { it.name })
-    }
-
-    @Test
-    fun `binning or restoring a book that does not exist does nothing`() = test {
-        store.createBook("A", 0)
-        store.binBook("ghost")
-        store.restoreBook("ghost")
-        assertEquals(1, shelf().size)
-        assertTrue(binBooks().isEmpty())
-    }
-
-    @Test
-    fun `a binned book can be binned again and restored again`() = test {
-        val id = store.createBook("A", 0).id
-        repeat(5) {
-            store.binBook(id)
-            assertTrue(shelf().isEmpty())
-            store.restoreBook(id)
-            assertEquals(1, shelf().size)
-        }
-    }
-
-    @Test
-    fun `restoring a book that is on the shelf changes nothing`() = test {
-        val id = store.createBook("A", 0).id
-        val before = shelf()
-        store.restoreBook(id)
-        assertEquals(before, shelf())
-    }
-
-    @Test
-    fun `an edited name and colour stay after a trip through the bin`() = test {
-        val id = store.createBook("A", 1).id
-        store.editBook(id, "B", 2)
-        store.binBook(id)
-        store.restoreBook(id)
-        assertEquals("B", shelf().single().name)
-        assertEquals(2, shelf().single().color)
-    }
-
-    @Test
-    fun `the book bin counts live poems only`() = test {
-        val id = store.createBook("A", 0).id
-        val a = write(id, "1"); write(id, "2"); write(id, "3")
-        store.binPoem(a.id)
-        store.binBook(id)
-        assertEquals(2, binBooks().single().poemCount)
-    }
-
-    @Test
-    fun `an empty book can be binned and restored`() = test {
-        val id = store.createBook("Empty", 0).id
-        store.binBook(id)
-        assertEquals(0, binBooks().single().poemCount)
-        store.restoreBook(id)
-        assertEquals("Empty", shelf().single().name)
-    }
-
-    // --- Books and the poem bin together ---
-
-    @Test
-    fun `poems binned on their own stay in the poem bin while their book is binned`() = test {
-        val id = store.createBook("A", 0).id
+    fun `a book stays on the shelf while any poem in it is live`() = test {
+        val id = newBook()
         val a = write(id, "A"); write(id, "B")
         store.binPoem(a.id)
-        store.binBook(id)
-        assertEquals(listOf(a.id), binPoems().map { it.id })
-        store.restoreBook(id)
-        assertEquals(listOf(a.id), binPoems().map { it.id })
+        assertEquals(1, shelf().single().poemCount)
     }
 
     @Test
-    fun `poems of every book stay in the poem bin while a book is binned`() = test {
-        val one = store.createBook("One", 0).id
-        val two = store.createBook("Two", 0).id
-        val a = write(one, "a"); val b = write(two, "b")
-        store.binPoem(a.id); store.binPoem(b.id)
-        store.binBook(one)
-        assertEquals(setOf(a.id, b.id), binPoems().map { it.id }.toSet())
-    }
-
-    @Test
-    fun `a poem restored before its book was binned is live when the book returns`() = test {
-        val id = store.createBook("A", 0).id
-        val a = write(id, "A")
-        store.binPoem(a.id)
-        store.restorePoem(a.id)
-        store.binBook(id)
-        store.restoreBook(id)
-        assertEquals(listOf("A"), titles(id))
-        assertTrue(binPoems().isEmpty())
-    }
-
-    // --- Books: deleting for good ---
-
-    @Test
-    fun `deleting a binned book for good wipes the book only, its poems and every version stay`() = test {
-        val id = store.createBook("A", 0).id
+    fun `binning every poem of a book and restoring one puts the book back with that one`() = test {
+        val id = newBook()
         val a = write(id, "A"); val b = write(id, "B")
-        store.save(id, a.copy(body = "edited"))
-        store.binPoem(b.id)
-        val versionTimes = store.observeHistory(a.id).first().map { it.createdAt }
-        store.binBook(id)
+        store.binPoem(a.id); store.binPoem(b.id)
+        assertTrue(shelf().isEmpty())
 
-        store.deleteBookForever(id)
+        store.restorePoem(b.id)
 
-        assertTrue(binBooks().isEmpty())
-        // The live poem is left with no tag, so it is in Other, which is then on the shelf.
-        assertEquals(listOf(OtherBookId), shelf().map { it.id })
-        // A book is only a tag: its poems and their history stay.
-        assertNotNull(db.poemDao().poem(a.id))
-        assertNotNull(db.poemDao().poem(b.id))
-        versionTimes.forEach { assertNotNull(store.version(a.id, it)) }
-        assertEquals(listOf(b.id), binPoems().map { it.id })
+        assertEquals(1, shelf().single().poemCount)
+        assertEquals(listOf("B"), titles(id))
+        assertEquals(listOf(a.id), binPoems().map { it.id })
     }
 
     @Test
-    fun `deleting one book for good leaves every other book intact`() = test {
-        val a = store.createBook("A", 0).id; val b = store.createBook("B", 0).id
-        val pa = write(a, "pa"); val pb = write(b, "pb")
-        store.setNotes(pb.id, "notes b")
-        store.binBook(a)
-        store.deleteBookForever(a)
+    fun `the book bin does not exist, a binned poem names the books it was in`() = test {
+        val id = newBook("Autumn")
+        val p = write(id, "A")
+        store.binPoem(p.id)
+        assertEquals("Autumn", binPoems().single().bookName)
+    }
 
-        assertEquals(listOf("pb"), titles(b))
-        assertEquals("notes b", store.notes(pb.id))
-        assertEquals(1, store.observeHistory(pb.id).first().size)
-        assertTrue(store.observeHistory(pa.id).first().isEmpty())
+    // --- Books: going when no poem has the tag ---
+
+    @Test
+    fun `deleting the last poem of a book for good deletes the book`() = test {
+        val id = newBook()
+        val p = write(id, "A")
+        store.binPoem(p.id)
+        assertEquals(1, bookRows(id))
+
+        store.deletePoemForever(p.id)
+
+        assertEquals(0, bookRows(id))
+        assertTrue(shelf().isEmpty())
     }
 
     @Test
-    fun `deleting a book that does not exist for good does nothing`() = test {
-        store.createBook("A", 0)
-        store.deleteBookForever("ghost")
-        assertEquals(1, shelf().size)
+    fun `a book stays while a poem in the bin still has its tag`() = test {
+        val id = newBook()
+        val a = write(id, "A"); val b = write(id, "B")
+        store.binPoem(a.id); store.binPoem(b.id)
+
+        store.deletePoemForever(a.id)
+
+        assertEquals(1, bookRows(id))
+        store.restorePoem(b.id)
+        assertEquals(id, shelf().single().id)
     }
 
     @Test
-    fun `deleting a live book for good is a real delete too`() = test {
-        // The app only offers this from the bin; this documents that the store itself does not check.
-        val id = store.createBook("A", 0).id
-        write(id, "A")
-        store.deleteBookForever(id)
-        assertEquals(listOf(OtherBookId), shelf().map { it.id })
-        assertTrue(shelf().none { it.name == "A" })
+    fun `deleting one book's last poem leaves every other book intact`() = test {
+        val a = newBook("A"); val b = newBook("B")
+        val pa = write(a, "in a"); write(b, "in b")
+        store.binPoem(pa.id)
+        store.deletePoemForever(pa.id)
+
+        assertEquals(0, bookRows(a))
+        assertEquals(listOf("B"), shelf().map { it.name })
+        assertEquals(listOf("in b"), titles(b))
+    }
+
+    @Test
+    fun `deleting a live poem for good deletes a book only it had`() = test {
+        val id = newBook()
+        val p = write(id, "A")
+        store.deletePoemForever(p.id)
+        assertEquals(0, bookRows(id))
+    }
+
+    @Test
+    fun `deleting a poem for good keeps a book another poem has`() = test {
+        val one = newBook("One"); val two = newBook("Two")
+        val both = Poem(newId(), "Both", "text")
+        store.savePoem(both, setOf(one, two))
+        write(two, "Only two")
+
+        store.binPoem(both.id)
+        store.deletePoemForever(both.id)
+
+        assertEquals(0, bookRows(one))
+        assertEquals(1, bookRows(two))
+    }
+
+    @Test
+    fun `a book never made into a tag of any poem is not kept`() = test {
+        val id = newBook()
+        assertTrue(shelf().isEmpty())
+        assertEquals(1, bookRows(id)) // the row exists until a poem has had it
+    }
+
+    @Test
+    fun `Other is not deleted when its last poem is`() = test {
+        val p = Poem(newId(), "Loose", "text")
+        store.savePoem(p, emptySet())
+        store.binPoem(p.id)
+        assertTrue(shelf().isEmpty())
+
+        store.deletePoemForever(p.id)
+
+        assertEquals(1, bookRows(OtherBookId))
+        assertTrue(shelf().isEmpty())
     }
 
     @Test

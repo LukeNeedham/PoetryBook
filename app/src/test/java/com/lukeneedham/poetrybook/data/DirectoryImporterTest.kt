@@ -102,11 +102,11 @@ class DirectoryImporterTest : DatabaseTestBase() {
     }
 
     @Test
-    fun `an empty subfolder becomes an empty book`() = test {
+    fun `an empty subfolder makes no book, as a book is only there while a poem has its tag`() = test {
         provider.dir(provider.root, "Empty")
         val result = import()
-        assertEquals(ImportResult(1, 0), result)
-        assertEquals(0, shelfByName().getValue("Empty").poemCount)
+        assertEquals(ImportResult(0, 0), result)
+        assertTrue(shelfByName().isEmpty())
     }
 
     @Test
@@ -120,7 +120,7 @@ class DirectoryImporterTest : DatabaseTestBase() {
         provider.file(provider.root, "readme.md", "x")
         provider.file(provider.dir(provider.root, "Pics"), "a.png", "x")
         val result = import()
-        assertEquals(ImportResult(1, 0), result)
+        assertEquals(ImportResult(0, 0), result)
     }
 
     // --- Loose files ---

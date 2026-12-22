@@ -20,6 +20,12 @@ data class Book(
         get() = id == OtherBookId
 }
 
+/**
+ * A tag that is made when a poem is saved with it, so that a book is never made without a poem.
+ * [id] is a new random id.
+ */
+data class NewTag(val id: String, val name: String)
+
 /** How the bookshelf orders its books. */
 enum class BookSort {
     /** By name. */
