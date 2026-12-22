@@ -19,6 +19,10 @@ to jump to any poem. Saving an edit keeps a new version of the poem, so its hist
 read and copy, and a notepad beside the poem holds rhymes and ideas. Deleted poems wait in the bin until
 you restore them or delete them for good, and a one-off import copies a folder of text files into the app.
 
+Every poem is also copied to a backup folder you choose, outside the app, a few seconds after each change, so your poems survive the
+app being deleted. The app asks for that folder when it opens and can't be used without it. If the folder holds a backup and the app has
+lost its poems, they can be put back from it.
+
 ## Screenshots
 
 <img src="docs/screenshots/01-ShelfPage.png" width="240" alt="Shelf Page">
@@ -50,7 +54,7 @@ Every pull request is built by CI, which comments on it with a link to install t
 Like all my apps, it follows the shared architecture and conventions (single activity, Jetpack Compose, Navigation 3, MVVM with every page split into a `Page` and a `PageContent`, Koin): see [ci-workflows](https://github.com/LukeNeedham/ci-workflows/blob/main/docs/new-app.md).
 
 Everything is stored in a Room database, not in files. The schema and the rule that migrations must never be
-destructive are in [docs/database.md](docs/database.md).
+destructive are in [docs/database.md](docs/database.md). The backup folder and its format are in [docs/backup.md](docs/backup.md).
 
 Every page has a view model of its own, and the pages are `XPage` plus a stateless `XPageContent`, each in its own
 file. The page turn is in `pageturn/` (`PageTurnBook` shows composable pages one
