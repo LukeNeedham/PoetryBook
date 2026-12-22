@@ -35,7 +35,7 @@ backup is what survives.
 ## The gate (`RootCoordinator`, `BackupFolderGate`)
 
 `Root` draws the gate over the navigation until the folder is usable. It takes every touch, and the back button closes the app. It checks
-when the app is opened and each time it comes back to the screen:
+when the app is opened and on every resume (coming back from another app, or from beside another window), because the folder can be deleted while the app is open:
 
 - no folder chosen, or the chosen folder is **certainly gone** (access taken away, or the folder no longer exists): the user must pick a folder.
 - a folder that merely doesn't answer (an offline cloud folder) is **not** a reason to lock anyone out: the backup just fails and Settings says so.

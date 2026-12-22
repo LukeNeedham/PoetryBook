@@ -36,8 +36,8 @@ fun Root() {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) coordinator.chooseFolder(uri)
     }
-    // At launch, and every time the app comes back to the screen.
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { coordinator.check() }
+    // At launch, and on every resume: the folder can be deleted while the app is in the background or beside another window.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { coordinator.check() }
 
     AppTheme {
         ProvideDebugSettings(theme = AppTheme.current.toDebugTheme()) {

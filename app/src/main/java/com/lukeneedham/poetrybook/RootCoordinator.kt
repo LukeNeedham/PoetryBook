@@ -26,8 +26,8 @@ class RootCoordinator(private val backup: BackupRepository) {
     val gate: StateFlow<BackupGateState> = mutableGate
 
     /**
-     * Looks at the backup folder: at launch, and each time the app comes back to the screen, since the
-     * folder can be deleted meanwhile. Does nothing while the user is in the middle of choosing one.
+     * Looks at the backup folder: at launch and on every resume, since the folder can be deleted
+     * meanwhile. Does nothing while the user is in the middle of choosing one.
      */
     fun check() {
         val now = mutableGate.value
