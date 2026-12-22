@@ -1,5 +1,7 @@
 package com.lukeneedham.poetrybook.data
 
+import com.lukeneedham.poetrybook.data.db.OtherBookId
+
 /**
  * A book on the shelf.
  *
@@ -12,7 +14,17 @@ data class Book(
     val poemCount: Int,
     val color: Int? = null,
     val updatedAt: Long = 0L,
-)
+) {
+    /** True for the book called Other, which can't be deleted: a poem with no other tag is in it. */
+    val isOther: Boolean
+        get() = id == OtherBookId
+}
+
+/**
+ * A tag that is made when a poem is saved with it, so that a book is never made without a poem.
+ * [id] is a new random id.
+ */
+data class NewTag(val id: String, val name: String)
 
 /** How the bookshelf orders its books. */
 enum class BookSort {

@@ -1,4 +1,5 @@
 ShelfPage
+EditPoemPage
 BookPage
 SearchPage
 SettingsPage

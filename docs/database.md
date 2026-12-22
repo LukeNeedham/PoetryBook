@@ -1,6 +1,6 @@
 # Database
 
-PoetryBook stores everything in one Room (SQLite) database, `poetrybook.db`, version 1.
+PoetryBook stores everything in one Room (SQLite) database, `poetrybook.db`, version 2.
 Entities are in `data/db/Entities.kt`, queries in `data/db/Daos.kt`, and every multi-step operation
 in `data/PoemStore.kt` (each of those is one transaction).
 
@@ -8,7 +8,8 @@ in `data/PoemStore.kt` (each of those is one transaction).
 
 ```mermaid
 erDiagram
-    books ||--o{ poems : "contains (bookId, ON DELETE CASCADE)"
+    books ||--o{ poem_books : "tags (bookId, ON DELETE CASCADE)"
+    poems ||--o{ poem_books : "is in (poemId, ON DELETE CASCADE)"
     poems ||--|{ poem_versions : "has history (poemId, ON DELETE CASCADE)"
 
     books {
@@ -16,14 +17,16 @@ erDiagram
         TEXT name
         INTEGER color "ARGB, NULL = not chosen"
         INTEGER updatedAt "epoch ms"
-        INTEGER deletedAt "NULL = live, else in the bin since"
     }
     poems {
         TEXT id PK "random UUID"
-        TEXT bookId FK
-        INTEGER position "page number, UNIQUE per book, NULL in the bin"
         TEXT notes "the notepad, shared by all versions"
         INTEGER deletedAt "NULL = live, else in the bin since"
+    }
+    poem_books {
+        TEXT poemId PK, FK
+        TEXT bookId PK, FK
+        INTEGER position "page number, UNIQUE per book, NULL in the bin"
     }
     poem_versions {
         TEXT poemId PK, FK
@@ -44,32 +47,57 @@ A book on the shelf.
 | `name` | TEXT, NOT NULL | Not unique: two books may share a name. |
 | `color` | INTEGER, NULL | Cover colour as ARGB. NULL means the user never picked one; the UI derives a default from the name, so the default isn't frozen into the data. |
 | `updatedAt` | INTEGER, NOT NULL | When a poem in the book last changed (or the book was made). **Stored on purpose**, a denormalised value: the shelf sorts by it, an import sets it from the files' times, and it must not jump when a poem is binned or restored. Deriving it from `MAX(poem_versions.createdAt)` would be a three-table aggregate per book per shelf refresh and could not represent those cases. |
-| `deletedAt` | INTEGER, NULL | Soft delete. NULL = live; otherwise the book is in the bin since that time. |
+
+### When a book exists
+A book is a tag, and **it exists only while a poem has its tag**. Nothing deletes a book by hand and there is no book bin:
+- **On the shelf:** only while a *live* poem has the tag (`observeShelf` requires a `poem_books` row with a page). When the
+  last live poem leaves the book, by being binned or untagged, the book is off the shelf. If that poem is binned it keeps its
+  tag, so the book is still in the table, with its name and colour, and **comes back when the poem is restored**.
+- **In the table:** the row is deleted (`BookDao.deleteIfUnused`) when *no poem at all*, live or binned, has the tag any more:
+  after the last poem is untagged, or deleted for good. An import of a folder with no poems makes no book.
+- **New tags** are made together with the poem that gets them (`savePoem` / `setBooks` with `newTags`), in one transaction,
+  so no book is ever made empty.
+
+### The book Other
+One book is special: id `other`, name `Other`. **A poem is never without a tag**: a poem with no other tag is in Other,
+and it leaves Other as soon as it gets another tag (`PoemStore.keepOtherTagRight`, run after every change of a poem's
+tags). The row is made by the first poem that needs it and is never deleted, even when it has no poem. The shelf shows it on the
+same rule as every book. Nothing chooses it: the tag chooser doesn't offer it.
 
 ### `poems`
-The identity of a poem, plus what belongs to the poem as a whole rather than to one version.
+The identity of a poem, plus what belongs to the poem as a whole rather than to one version. A poem
+belongs to no book of its own: its books are its tags, in `poem_books`, and it always has at least one (see [The book Other](#the-book-other)).
 
 | Column | Type | Why |
 | --- | --- | --- |
 | `id` | TEXT, PK | Random UUID. |
-| `bookId` | TEXT, NOT NULL, FK → `books.id` ON DELETE CASCADE | Many poems to one book. Cascade means wiping a book for good wipes its poems and (via the next cascade) their history, so nothing can be orphaned. |
-| `position` | INTEGER, NULL | Page number from 0 among the book's live poems: **dense** (0, 1, 2… with no gaps) and **unique per book**, enforced by the unique index. **NULL exactly when the poem is in the bin**: a binned poem has no page, and restoring puts it at the end of the book. Because SQLite treats NULLs as distinct, any number of binned poems fit under the unique index. |
 | `notes` | TEXT, NOT NULL, default `''` | The notepad. One per poem, shared by all its versions (so ideas can be carried between versions), hence a plain one-to-one column here, and not part of `poem_versions`. |
 | `deletedAt` | INTEGER, NULL | Soft delete, as in `books`. |
 
-Index: **unique** `(bookId, position)`. It makes the page order a database guarantee (two live poems
-can never share a page), answers "the live poems of this book in page order" without a sort, and its
-first column also covers the foreign key.
+### `poem_books`
+A poem being in a book: the tag. **Many poems to many books**; a book is a tag, so a poem has as many
+books as it has tags, and a book holds the poems that have its tag.
 
-**Invariant the app keeps** (SQLite can't declare it through Room): `deletedAt` is NULL if and only if
-`position` is not NULL.
+| Column | Type | Why |
+| --- | --- | --- |
+| `poemId` | TEXT, FK → `poems.id` ON DELETE CASCADE | Wiping a poem for good removes it from every book. Part of the primary key, which covers this foreign key. |
+| `bookId` | TEXT, FK → `books.id` ON DELETE CASCADE | Wiping a book for good removes the tag only; **its poems stay**, now without it. Part of the primary key. |
+| `position` | INTEGER, NULL | The poem's page in this book, from 0 among the book's live poems: **dense** (0, 1, 2… with no gaps) and **unique per book**, enforced by the unique index. A poem has its own page in each of its books. **NULL exactly when the poem is in the bin**: a binned poem has no page in any book, and restoring puts it at the end of each of its books. Because SQLite treats NULLs as distinct, any number of binned poems fit under the unique index. |
+
+Primary key `(poemId, bookId)`: a poem is in a book once. Index: **unique** `(bookId, position)`. It
+makes the page order a database guarantee (two live poems can never share a page of a book), answers
+"the live poems of this book in page order" without a sort, and its first column also covers the foreign
+key to `books`.
+
+**Invariant the app keeps** (SQLite can't declare it through Room): a poem's `position` is NULL in every
+book if and only if the poem's `deletedAt` is not NULL.
 
 **Changing pages without clashing.** SQLite checks a unique index after every row an `UPDATE` changes,
 not at the end of the statement, so `SET position = position - 1` over a range can briefly put two
 poems on one page and fail. Instead, `PoemDao` works in two steps inside one transaction: first the
 affected rows are *parked* on negative pages (which can't clash with real pages or with each other), then
-moved to their final page. Closing the gap left by a binned poem uses `parkAfter` then
-`settleParkedDown`; reordering uses `parkPositions` then `setPosition` for each poem.
+moved to their final page. Closing the gap left by a binned poem, or by a poem that loses a tag, uses
+`parkAfter` then `settleParkedDown`; reordering uses `parkPositions` then `setPosition` for each poem.
 
 ### `poem_versions`
 Append-only history. A poem's current title and text are those of its newest row.
@@ -93,8 +121,9 @@ let the two drift apart. The cost is a lookup of the newest version, which is an
 - Every poem has at least one version: a poem row and its first version are inserted in the same transaction.
 - A new version is written only if the title or body differs from the newest one (`isNewVersion`). Versions are never updated or deleted individually.
 - Binning is a soft delete (`deletedAt`), reversible; "delete forever" is a real `DELETE` and cascades.
-- Binning a book leaves its poems untouched. Binned poems of a binned book are hidden from the poem bin (the bin query requires the book to be live) and come back into view if the book is restored.
-- Binning a poem sets its `position` to NULL and closes the gap among the live poems (park, then settle). Restoring appends: the poem gets the next page (the live count). **A restored poem does not get its old page back**; that was a deliberate simplification, so a binned poem stores no stale page.
+- A book is a tag, and exists only while a poem has its tag (see [When a book exists](#when-a-book-exists)). A poem left with no tag goes to the book Other.
+- Binning a poem sets its `position` to NULL in every book it is in and closes the gap in each (park, then settle). Restoring appends: the poem gets the next page of each of its books (the live count). **A restored poem does not get its old pages back**; that was a deliberate simplification, so a binned poem stores no stale page.
+- A poem that gains a tag gets the next page of that book; one that loses a tag closes the gap it leaves.
 - Live pages are always exactly 0..n-1 per book. `reorder` rebuilds them from the order it is given and appends any live poem missing from that list, so the pages stay complete.
 - Foreign keys are enforced (Room enables them), so all cascades are real.
 - **Migrations never destroy data** (see [Migrations: never destructive](#migrations-never-destructive)).
@@ -138,9 +167,10 @@ call, `clearAllTables` or `deleteDatabase`. It cannot prove that a migration kee
 what the per-migration `MigrationTestHelper` test is for. If the guard ever fails, fix the code; do not
 edit the guard.
 
-Version 1 is the first schema, and its exported JSON is committed at `app/schemas/com.lukeneedham.poetrybook.data.db.PoetryDatabase/1.json`. As long as there is no released data, nothing needs migrating, but
-the rule applies from the first release on, and adding the fallback "just while developing" is how
-it ends up shipped.
+Version 1 is the first schema, and its exported JSON is committed at `app/schemas/com.lukeneedham.poetrybook.data.db.PoetryDatabase/1.json`. Version 2 turns the one book of a poem into tags
+(`poem_books`); `Migration1To2` (`data/db/Migrations.kt`) moves every poem's book and page into it. Because `poems` has to be rebuilt to lose its
+`bookId` and `position` columns, and dropping it could cascade to `poem_versions` with foreign keys on, the migration first copies both tables into
+plain backup tables, rebuilds them and copies every row back; `Migration1To2Test` fills a version 1 database, migrates it and checks that every poem, version, note and page is still there.
 
 If a change truly cannot be migrated without losing data (it should be very rare), stop and ask
 the owner. The answer is never to wipe silently; at minimum the user must be shown what will be lost and

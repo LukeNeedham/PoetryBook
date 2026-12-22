@@ -7,10 +7,10 @@ import com.lukeneedham.common.ui.CrashesPage
 import com.lukeneedham.common.ui.DebugPage
 import com.lukeneedham.common.ui.LogsPage
 import com.lukeneedham.poetrybook.BuildConfig
-import com.lukeneedham.poetrybook.ui.bin.BinBookPage
 import com.lukeneedham.poetrybook.ui.bin.BinPage
 import com.lukeneedham.poetrybook.ui.bin.BinPoemPage
 import com.lukeneedham.poetrybook.ui.book.BookPage
+import com.lukeneedham.poetrybook.ui.editpoem.EditPoemPage
 import com.lukeneedham.poetrybook.ui.history.HistoryPage
 import com.lukeneedham.poetrybook.ui.search.SearchPage
 import com.lukeneedham.poetrybook.ui.settings.SettingsPage
@@ -31,6 +31,7 @@ fun Router(backStack: NavBackStack<NavKey>, route: Route) {
     when (route) { // exhaustive: no `else`
         Route.Shelf -> ShelfPage(
             onOpenBook = { navigateTo(Route.Book(it)) },
+            onNewPoem = { navigateTo(Route.EditPoem()) },
             onOpenSettings = { navigateTo(Route.Settings) },
             onOpenSearch = { navigateTo(Route.Search) },
         )
@@ -43,6 +44,11 @@ fun Router(backStack: NavBackStack<NavKey>, route: Route) {
             onOpenVersion = { poemId, createdAt -> navigateTo(Route.History(poemId, createdAt)) },
         )
 
+        is Route.EditPoem -> EditPoemPage(
+            poemId = route.poemId,
+            onDone = ::onBack,
+        )
+
         is Route.History -> HistoryPage(
             poemId = route.poemId,
             createdAt = route.createdAt,
@@ -51,7 +57,11 @@ fun Router(backStack: NavBackStack<NavKey>, route: Route) {
 
         Route.Search -> SearchPage(
             onBack = ::onBack,
-            onOpenPoem = { poem -> navigateTo(Route.Book(poem.bookId, poem.id)) },
+            onOpenPoem = { poem ->
+                // A poem in no book has no book to open on, so it is opened on its own page.
+                val bookId = poem.bookId
+                navigateTo(if (bookId != null) Route.Book(bookId, poem.id) else Route.EditPoem(poem.id))
+            },
         )
 
         Route.Settings -> SettingsPage(
@@ -63,13 +73,10 @@ fun Router(backStack: NavBackStack<NavKey>, route: Route) {
 
         Route.Bin -> BinPage(
             onBack = ::onBack,
-            onOpenBook = { navigateTo(Route.BinBook(it)) },
             onOpenPoem = { navigateTo(Route.BinPoem(it)) },
         )
 
         is Route.BinPoem -> BinPoemPage(route.poemId, onBack = ::onBack)
-
-        is Route.BinBook -> BinBookPage(route.bookId, onBack = ::onBack)
 
         Route.Debug -> DebugPage(
             onBack = ::onBack,

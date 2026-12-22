@@ -43,20 +43,24 @@ import com.lukeneedham.poetrybook.data.HistoryList
 import com.lukeneedham.poetrybook.data.Poem
 import com.lukeneedham.poetrybook.pageturn.PageTurnBook
 import com.lukeneedham.poetrybook.pageturn.rememberPageTurnState
+import com.lukeneedham.poetrybook.ui.tags.TagPicker
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
 
 /**
- * [poems] are the open book's poems, ending in the blank one. [poemToShow] is a poem to turn to once,
- * which [onPoemShown] clears. [onMovePoemToBook] and [onDeletePoem] return the index of the page to show instead.
+ * [poems] are the open book's poems. [poemToShow] is a poem to turn to once, which [onPoemShown]
+ * clears. [onDeletePoem] returns the index of the page to show instead, and so does [onCloseTags],
+ * if the poem left the book, else it returns null. [tags] are all the books, and [selectedTagIds]
+ * the ones the poem [taggedPoemId], whose tags are being chosen, has the tag of.
  */
 @Composable
 internal fun BookPageContent(
     poems: List<Poem>,
     currentBookId: String?,
-    shelfBooks: List<Book>,
+    tags: List<Book>,
+    taggedPoemId: String?,
+    selectedTagIds: Set<String>,
     poemToShow: String?,
     onPoemShown: () -> Unit,
-    isStored: (String) -> Boolean,
     loadedHistory: (String) -> HistoryList?,
     loadedNotes: (String) -> String?,
     trackHistory: suspend (String) -> Unit,
@@ -67,7 +71,10 @@ internal fun BookPageContent(
     onTitleChange: (poemId: String, title: String) -> Unit,
     onBodyChange: (poemId: String, body: String) -> Unit,
     onMovePoem: (from: Int, to: Int) -> Unit,
-    onMovePoemToBook: (poemId: String, bookId: String) -> Int,
+    onOpenTags: (poemId: String) -> Unit,
+    onToggleTag: (bookId: String) -> Unit,
+    onCreateTag: (name: String) -> Unit,
+    onCloseTags: () -> Int?,
     onDeletePoem: (poemId: String) -> Int,
     onOpenShelf: () -> Unit,
     onOpenVersion: (poemId: String, createdAt: Long) -> Unit,
@@ -77,7 +84,6 @@ internal fun BookPageContent(
     var editing by rememberSaveable { mutableStateOf(false) }
     var contentsOpen by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
-    var choosingBook by rememberSaveable { mutableStateOf(false) }
     var historyOpen by rememberSaveable { mutableStateOf(false) }
     var notepadOpen by rememberSaveable { mutableStateOf(false) }
     var bodyFocusSignal by rememberSaveable { mutableIntStateOf(0) }
@@ -129,8 +135,7 @@ internal fun BookPageContent(
             BookToolbar(
                 editing = editing,
                 canEdit = currentPoem != null,
-                // Only a poem that has been saved has a history and a notepad.
-                hasPoem = currentPoem != null && isStored(currentPoem.id),
+                hasPoem = currentPoem != null,
                 canShare = currentPoem != null && !currentPoem.isBlank,
                 onShare = { currentPoem?.let { sharePoem(context, it) } },
                 onOpenHistory = {
@@ -163,11 +168,6 @@ internal fun BookPageContent(
                 state = pageState,
                 pageCount = poems.size + 1,
                 gesturesEnabled = !editing && !contentsOpen,
-                // Tapping the middle of the unstarted poem at the end starts writing in it.
-                onCenterTap = {
-                    val page = poemAt(pageState.currentPage)
-                    if (page != null && page.isBlank && !pageState.isTurning) editing = true
-                },
                 modifier = Modifier.weight(1f),
             ) { index ->
                 if (index == 0) {
@@ -185,12 +185,13 @@ internal fun BookPageContent(
                     pageNumber = index,
                     editing = editing && index == pageState.currentPage,
                     focusSignal = bodyFocusSignal,
-                    // Nothing to delete from a blank poem, such as the one at the end of the book.
-                    onDelete = if (poem.isBlank) null else {
-                        { if (!pageState.isTurning) confirmingDelete = true }
-                    },
-                    onMove = if (poem.isBlank) null else {
-                        { if (!pageState.isTurning) choosingBook = true }
+                    onDelete = { if (!pageState.isTurning) confirmingDelete = true },
+                    onEditTags = {
+                        if (!pageState.isTurning) {
+                            // The tags are of the poem as saved, so finish the edit first.
+                            onCommit(poem.id)
+                            onOpenTags(poem.id)
+                        }
                     },
                     onTitleChange = { onTitleChange(poem.id, it) },
                     onBodyChange = { onBodyChange(poem.id, it) },
@@ -221,9 +222,9 @@ internal fun BookPageContent(
         )
     }
 
-    // Work out the history of the poem on show as soon as it is stored, so the sheet opens ready.
+    // Work out the history of the poem on show as soon as it is shown, so the sheet opens ready.
     val historyPoem = poemAt(pageState.currentPage)
-    val historyPoemId = historyPoem?.id?.takeIf { isStored(it) }
+    val historyPoemId = historyPoem?.id
     LaunchedEffect(historyPoemId) { historyPoemId?.let { trackHistory(it) } }
 
     if (historyOpen && historyPoem != null) {
@@ -238,9 +239,9 @@ internal fun BookPageContent(
         )
     }
 
-    // Read the notes of the poem on show as soon as it is stored, so the notepad opens ready.
+    // Read the notes of the poem on show as soon as it is shown, so the notepad opens ready.
     val notepadPoem = poemAt(pageState.currentPage)
-    val notepadPoemId = notepadPoem?.id?.takeIf { isStored(it) }
+    val notepadPoemId = notepadPoem?.id
     LaunchedEffect(notepadPoemId) { notepadPoemId?.let { loadNotes(it) } }
     val notepadNotes = notepadPoemId?.let { loadedNotes(it) }
     if (notepadOpen && notepadPoemId != null && notepadNotes != null) {
@@ -256,38 +257,22 @@ internal fun BookPageContent(
         )
     }
 
-    val poemToMove = poemAt(pageState.currentPage)
-    if (choosingBook && poemToMove != null) {
-        val otherBooks = shelfBooks.filter { it.id != currentBookId }
+    if (taggedPoemId != null) {
         AlertDialog(
-            onDismissRequest = { choosingBook = false },
-            title = { Text(stringResource(R.string.move_poem_title)) },
+            onDismissRequest = { onCloseTags()?.let { pageState.snapTo(it + 1) } },
+            title = { Text(stringResource(R.string.edit_tags_title)) },
             text = {
-                if (otherBooks.isEmpty()) {
-                    Text(stringResource(R.string.move_poem_no_books))
-                } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(3),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        items(otherBooks, key = { it.id }) { book ->
-                            BookCoverFace(
-                                book = book,
-                                showCount = false,
-                                modifier = Modifier.clickable {
-                                    choosingBook = false
-                                    stopEditing()
-                                    pageState.snapTo(onMovePoemToBook(poemToMove.id, book.id) + 1)
-                                },
-                            )
-                        }
-                    }
-                }
+                TagPicker(
+                    tags = tags,
+                    selected = selectedTagIds,
+                    onToggle = onToggleTag,
+                    onCreate = onCreateTag,
+                )
             },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { choosingBook = false }) { Text(stringResource(R.string.cancel)) }
+            confirmButton = {
+                TextButton(onClick = { onCloseTags()?.let { pageState.snapTo(it + 1) } }) {
+                    Text(stringResource(R.string.done))
+                }
             },
         )
     }
@@ -335,13 +320,13 @@ private fun Preview() {
             poems = listOf(
                 Poem("1", "Evening", "The light goes slowly\nover the roofs"),
                 Poem("2", "Frost", "Silver on the grass"),
-                Poem("3"),
             ),
             currentBookId = "a",
-            shelfBooks = listOf(Book("a", "Love poems", 2), Book("b", "Winter", 1)),
+            tags = listOf(Book("a", "Love poems", 2), Book("b", "Winter", 1)),
+            taggedPoemId = null,
+            selectedTagIds = emptySet(),
             poemToShow = null,
             onPoemShown = {},
-            isStored = { true },
             loadedHistory = { null },
             loadedNotes = { null },
             trackHistory = {},
@@ -352,7 +337,10 @@ private fun Preview() {
             onTitleChange = { _, _ -> },
             onBodyChange = { _, _ -> },
             onMovePoem = { _, _ -> },
-            onMovePoemToBook = { _, _ -> 0 },
+            onOpenTags = {},
+            onToggleTag = {},
+            onCreateTag = {},
+            onCloseTags = { null },
             onDeletePoem = { 0 },
             onOpenShelf = {},
             onOpenVersion = { _, _ -> },

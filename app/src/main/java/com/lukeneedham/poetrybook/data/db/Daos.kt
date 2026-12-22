@@ -11,7 +11,6 @@ data class BookRow(
     val name: String,
     val color: Int?,
     val updatedAt: Long,
-    val deletedAt: Long?,
     val poemCount: Int,
 )
 
@@ -22,17 +21,20 @@ data class PoemRow(
     val body: String,
 )
 
-/** A live poem with its latest version and the book it is in, for searching. */
+/**
+ * A live poem with its latest version, for searching, and one of its live books (the first by
+ * name), or none if it has no tag.
+ */
 data class SearchRow(
     val id: String,
-    val bookId: String,
-    val bookName: String,
+    val bookId: String?,
+    val bookName: String?,
     val bookColor: Int?,
     val title: String,
     val body: String,
 )
 
-/** A deleted poem with its latest version and the book it came from. */
+/** A deleted poem with its latest version and the names of the books it was in, joined by commas. */
 data class BinPoemRow(
     val id: String,
     val title: String,
@@ -50,22 +52,19 @@ private const val LATEST = "v.createdAt = (SELECT MAX(createdAt) FROM poem_versi
 
 @Dao
 interface BookDao {
+    /** The books on the shelf: those with at least one live poem. */
     @Query(
-        "SELECT b.id, b.name, b.color, b.updatedAt, b.deletedAt, " +
-            "(SELECT COUNT(*) FROM poems p WHERE p.bookId = b.id AND p.deletedAt IS NULL) AS poemCount " +
-            "FROM books b WHERE b.deletedAt IS NULL",
+        "SELECT b.id, b.name, b.color, b.updatedAt, " +
+            "(SELECT COUNT(*) FROM poem_books pb WHERE pb.bookId = b.id AND pb.position IS NOT NULL) AS poemCount " +
+            "FROM books b WHERE EXISTS (SELECT 1 FROM poem_books pb WHERE pb.bookId = b.id AND pb.position IS NOT NULL)",
     )
     fun observeShelf(): Flow<List<BookRow>>
 
-    @Query(
-        "SELECT b.id, b.name, b.color, b.updatedAt, b.deletedAt, " +
-            "(SELECT COUNT(*) FROM poems p WHERE p.bookId = b.id AND p.deletedAt IS NULL) AS poemCount " +
-            "FROM books b WHERE b.deletedAt IS NOT NULL ORDER BY b.deletedAt DESC",
-    )
-    fun observeBin(): Flow<List<BookRow>>
-
     @Insert
     suspend fun insert(book: BookEntity)
+
+    @Query("SELECT COUNT(*) FROM books WHERE id = :id")
+    suspend fun count(id: String): Int
 
     @Query("UPDATE books SET name = :name, color = :color WHERE id = :id")
     suspend fun edit(id: String, name: String, color: Int)
@@ -73,12 +72,15 @@ interface BookDao {
     @Query("UPDATE books SET updatedAt = :at WHERE id = :id")
     suspend fun touch(id: String, at: Long)
 
-    @Query("UPDATE books SET deletedAt = :at WHERE id = :id")
-    suspend fun setDeletedAt(id: String, at: Long?)
-
-    /** Removes the book for good; its poems and their versions go with it. */
-    @Query("DELETE FROM books WHERE id = :id")
-    suspend fun delete(id: String)
+    /**
+     * Removes the book if no poem, live or in the bin, has its tag any more. The book Other is
+     * never removed.
+     */
+    @Query(
+        "DELETE FROM books WHERE id = :id AND id <> '$OtherBookId' " +
+            "AND NOT EXISTS (SELECT 1 FROM poem_books WHERE bookId = :id)",
+    )
+    suspend fun deleteIfUnused(id: String)
 }
 
 @Dao
@@ -89,17 +91,28 @@ interface PoemDao {
     @Insert
     suspend fun insert(version: PoemVersionEntity)
 
+    @Insert
+    suspend fun insert(placement: PoemBookEntity)
+
     @Query("SELECT * FROM poems WHERE id = :id")
     suspend fun poem(id: String): PoemEntity?
 
     @Query(
         "SELECT p.id, v.title, v.body FROM poems p " +
+            "JOIN poem_books pb ON pb.poemId = p.id " +
             "JOIN poem_versions v ON v.poemId = p.id AND $LATEST " +
-            "WHERE p.bookId = :bookId AND p.deletedAt IS NULL ORDER BY p.position",
+            "WHERE pb.bookId = :bookId AND pb.position IS NOT NULL ORDER BY pb.position",
     )
     suspend fun poems(bookId: String): List<PoemRow>
 
-    @Query("SELECT COUNT(*) FROM poems WHERE bookId = :bookId AND deletedAt IS NULL")
+    /** A poem with its latest version, in the bin or not. */
+    @Query(
+        "SELECT p.id, v.title, v.body FROM poems p " +
+            "JOIN poem_versions v ON v.poemId = p.id AND $LATEST WHERE p.id = :id",
+    )
+    suspend fun row(id: String): PoemRow?
+
+    @Query("SELECT COUNT(*) FROM poem_books WHERE bookId = :bookId AND position IS NOT NULL")
     suspend fun count(bookId: String): Int
 
     @Query("SELECT * FROM poem_versions WHERE poemId = :poemId ORDER BY createdAt DESC LIMIT 1")
@@ -117,34 +130,43 @@ interface PoemDao {
     @Query("UPDATE poems SET notes = :notes WHERE id = :id")
     suspend fun setNotes(id: String, notes: String)
 
+    /** The ids of every poem that is in the book, live or binned, live ones in page order first. */
+    @Query("SELECT poemId FROM poem_books WHERE bookId = :bookId ORDER BY position IS NULL, position")
+    suspend fun poemIdsIn(bookId: String): List<String>
+
+    /** The poem's tags: every book it is in, in the bin or not. */
+    @Query("SELECT * FROM poem_books WHERE poemId = :poemId")
+    suspend fun placements(poemId: String): List<PoemBookEntity>
+
     /** The ids of the book's live poems, first page first. */
-    @Query("SELECT id FROM poems WHERE bookId = :bookId AND deletedAt IS NULL ORDER BY position")
+    @Query("SELECT poemId FROM poem_books WHERE bookId = :bookId AND position IS NOT NULL ORDER BY position")
     suspend fun liveIds(bookId: String): List<String>
 
-    /** Puts a live poem on page [position]. The page must be free: see [parkPositions]. */
-    @Query("UPDATE poems SET position = :position WHERE id = :id")
-    suspend fun setPosition(id: String, position: Int)
+    /** Puts a poem on page [position] of the book. It must already be in it, and the page must be free: see [parkPositions]. */
+    @Query("UPDATE poem_books SET position = :position WHERE poemId = :poemId AND bookId = :bookId")
+    suspend fun setPosition(poemId: String, bookId: String, position: Int?)
 
-    /** Puts a live poem on page [position] of another book. The page must be free there. */
-    @Query("UPDATE poems SET bookId = :bookId, position = :position WHERE id = :id")
-    suspend fun setBook(id: String, bookId: String, position: Int)
+    /** Takes the poem out of the book. */
+    @Query("DELETE FROM poem_books WHERE poemId = :poemId AND bookId = :bookId")
+    suspend fun removePlacement(poemId: String, bookId: String)
 
-    /** Every live poem of every book on the shelf, with its latest version. */
+    /** Every live poem, with its latest version and one of its live books. */
     @Query(
-        "SELECT p.id, p.bookId, b.name AS bookName, b.color AS bookColor, v.title, v.body FROM poems p " +
+        "SELECT p.id, b.id AS bookId, MIN(b.name) AS bookName, b.color AS bookColor, v.title, v.body FROM poems p " +
             "JOIN poem_versions v ON v.poemId = p.id AND $LATEST " +
-            "JOIN books b ON b.id = p.bookId " +
-            "WHERE p.deletedAt IS NULL AND b.deletedAt IS NULL",
+            "LEFT JOIN poem_books pb ON pb.poemId = p.id AND pb.position IS NOT NULL " +
+            "LEFT JOIN books b ON b.id = pb.bookId " +
+            "WHERE p.deletedAt IS NULL GROUP BY p.id",
     )
     suspend fun searchable(): List<SearchRow>
 
-    /** Moves the poem to the bin: it gets a deletion time and no page. */
-    @Query("UPDATE poems SET deletedAt = :at, position = NULL WHERE id = :id")
+    /** Moves the poem to the bin: it gets a deletion time. Its pages are taken away separately, see [setPosition]. */
+    @Query("UPDATE poems SET deletedAt = :at WHERE id = :id")
     suspend fun bin(id: String, at: Long)
 
-    /** Takes the poem out of the bin, onto page [position]. */
-    @Query("UPDATE poems SET deletedAt = NULL, position = :position WHERE id = :id")
-    suspend fun restore(id: String, position: Int)
+    /** Takes the poem out of the bin. Its pages are given back separately, see [setPosition]. */
+    @Query("UPDATE poems SET deletedAt = NULL WHERE id = :id")
+    suspend fun restore(id: String)
 
     // Positions are unique per book (a unique index), and SQLite checks that after every row it
     // changes, not at the end of the statement. So adding or subtracting 1 across a range could
@@ -152,26 +174,27 @@ interface PoemDao {
     // pages, which can't clash with real ones or each other, and then moved to their final page.
 
     /** Step 1 of closing a gap: parks the live poems after page [after] on pages -(p). */
-    @Query("UPDATE poems SET position = -position WHERE bookId = :bookId AND position > :after")
+    @Query("UPDATE poem_books SET position = -position WHERE bookId = :bookId AND position > :after")
     suspend fun parkAfter(bookId: String, after: Int)
 
     /** Step 2 of closing a gap: moves parked poems (page -(p)) to page p - 1. */
-    @Query("UPDATE poems SET position = -position - 1 WHERE bookId = :bookId AND position < 0")
+    @Query("UPDATE poem_books SET position = -position - 1 WHERE bookId = :bookId AND position < 0")
     suspend fun settleParkedDown(bookId: String)
 
     /** Step 1 of reordering: parks all the book's live poems on pages -1, -2… */
-    @Query("UPDATE poems SET position = -position - 1 WHERE bookId = :bookId AND position >= 0")
+    @Query("UPDATE poem_books SET position = -position - 1 WHERE bookId = :bookId AND position >= 0")
     suspend fun parkPositions(bookId: String)
 
-    /** Removes the poem for good, with all its versions. */
+    /** Removes the poem for good, with all its versions and tags. */
     @Query("DELETE FROM poems WHERE id = :id")
     suspend fun delete(id: String)
 
     @Query(
-        "SELECT p.id, v.title, v.body, b.name AS bookName, p.deletedAt AS deletedAt FROM poems p " +
+        "SELECT p.id, v.title, v.body, " +
+            "COALESCE((SELECT group_concat(b.name, ', ') FROM poem_books pb JOIN books b ON b.id = pb.bookId " +
+            "WHERE pb.poemId = p.id), '') AS bookName, p.deletedAt AS deletedAt FROM poems p " +
             "JOIN poem_versions v ON v.poemId = p.id AND $LATEST " +
-            "JOIN books b ON b.id = p.bookId " +
-            "WHERE p.deletedAt IS NOT NULL AND b.deletedAt IS NULL ORDER BY p.deletedAt DESC",
+            "WHERE p.deletedAt IS NOT NULL ORDER BY p.deletedAt DESC",
     )
     fun observeBin(): Flow<List<BinPoemRow>>
 }

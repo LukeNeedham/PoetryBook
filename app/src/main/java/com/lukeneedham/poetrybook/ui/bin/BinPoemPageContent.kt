@@ -42,7 +42,6 @@ import com.lukeneedham.poetrybook.R
 import com.lukeneedham.poetrybook.ui.book.formatTimestamp
 import androidx.compose.ui.tooling.preview.Preview
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
-import com.lukeneedham.poetrybook.data.BinBook
 import com.lukeneedham.poetrybook.data.BinPoem
 
 @Composable
@@ -51,7 +50,8 @@ internal fun BinPoemPageContent(poem: BinPoem, onBack: () -> Unit, onRestore: ()
 
     BinScaffold(title = poem.title.ifBlank { stringResource(R.string.untitled) }, onBack = onBack) {
         Text(
-            text = stringResource(R.string.bin_poem_from, poem.bookName) + " · " + formatTimestamp(poem.deletedAt),
+            text = (if (poem.bookName.isBlank()) "" else stringResource(R.string.bin_poem_from, poem.bookName) + " · ") +
+                formatTimestamp(poem.deletedAt),
             style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
             color = AppTheme.current.colors.text.secondary,
             modifier = Modifier.padding(start = 8.dp, top = 8.dp),

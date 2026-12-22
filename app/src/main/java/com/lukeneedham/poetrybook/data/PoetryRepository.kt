@@ -43,9 +43,6 @@ class PoetryRepository(private val context: Context) {
     /** Every book on the shelf, from the database. */
     fun observeBooks(): Flow<List<Book>> = store.observeBooks()
 
-    /** Deleted books, for the bin. */
-    fun observeBinBooks(): Flow<List<BinBook>> = store.observeBinBooks()
-
     /** Deleted poems, for the bin. */
     fun observeBinPoems(): Flow<List<BinPoem>> = store.observeBinPoems()
 
@@ -58,24 +55,21 @@ class PoetryRepository(private val context: Context) {
     /** Every poem on the shelf with its current title and text, as of the last saved edit. */
     suspend fun searchablePoems(): List<SearchPoem> = locked { store.searchablePoems() }
 
-    /** The titles of the poems of the (deleted) book. */
-    suspend fun poemTitles(bookId: String): List<String> = locked { store.poemTitles(bookId) }
+    /** The poem with its current title and text, or null if there is none or it could not be read. */
+    suspend fun poem(poemId: String): Poem? = runCatching { locked { store.poem(poemId) } }.getOrNull()
+
+    /** The ids of the books the poem is in: its tags. Empty if they could not be read. */
+    suspend fun bookIdsOf(poemId: String): Set<String> =
+        runCatching { locked { store.bookIdsOf(poemId) } }.getOrDefault(emptySet())
 
     /** The notepad of the poem. */
     suspend fun notes(poemId: String): String = locked { store.notes(poemId) }
 
     // --- Books: each says whether it worked ---
 
-    /** Creates a book called [name] with the cover [color] (ARGB). */
-    suspend fun createBook(name: String, color: Int): Boolean =
-        runCatching { write { store.createBook(name, color) } }.isSuccess
-
     /** Renames the book and gives it the cover [color] (ARGB). */
     suspend fun editBook(id: String, name: String, color: Int): Boolean =
         runCatching { write { store.editBook(id, name, color) } }.isSuccess
-
-    /** Moves the book to the bin. */
-    suspend fun binBook(id: String): Boolean = runCatching { write { store.binBook(id) } }.isSuccess
 
     /**
      * Copies the books and poems in the directory [treeUri] into the app, once. Returns what was
@@ -88,14 +82,19 @@ class PoetryRepository(private val context: Context) {
 
     // --- Poems and the bin: done in the background ---
 
-    /** Saves the poem as a new version, in the book. */
+    /** Saves the poem as a new version, and puts it in the book if it wasn't. */
     fun savePoem(bookId: String, poem: Poem) = inBackground { save(bookId, poem) }
 
-    /** Moves the poem to the bin. */
-    fun binPoem(bookId: String, poemId: String) = inBackground { binPoem(bookId, poemId) }
+    /** Saves the poem as a new version, with exactly these books as its tags. [newTags] are made if they are in [bookIds]. */
+    fun savePoem(poem: Poem, bookIds: Set<String>, newTags: List<NewTag> = emptyList()) =
+        inBackground { savePoem(poem, bookIds, newTags) }
 
-    /** Moves the poem to the end of the book [toBookId]. */
-    fun movePoem(poemId: String, toBookId: String) = inBackground { movePoem(poemId, toBookId) }
+    /** Makes these books the poem's tags, exactly. [newTags] are made if they are in [bookIds]. */
+    fun setBooks(poemId: String, bookIds: Set<String>, newTags: List<NewTag> = emptyList()) =
+        inBackground { setBooks(poemId, bookIds, newTags) }
+
+    /** Moves the poem to the bin, out of every book it is in. */
+    fun binPoem(poemId: String) = inBackground { binPoem(poemId) }
 
     /** Puts the poems of the book in the order [orderedIds]. */
     fun reorder(bookId: String, orderedIds: List<String>) = inBackground { reorder(bookId, orderedIds) }
@@ -106,10 +105,6 @@ class PoetryRepository(private val context: Context) {
     fun restorePoem(id: String) = inBackground { restorePoem(id) }
 
     fun deletePoemForever(id: String) = inBackground { deletePoemForever(id) }
-
-    fun restoreBook(id: String) = inBackground { restoreBook(id) }
-
-    fun deleteBookForever(id: String) = inBackground { deleteBookForever(id) }
 
     private suspend fun <T> locked(block: suspend () -> T): T = storeLock.withLock { block() }
 

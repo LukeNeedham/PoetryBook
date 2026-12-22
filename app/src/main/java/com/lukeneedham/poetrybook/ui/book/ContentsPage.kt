@@ -26,7 +26,7 @@ import com.lukeneedham.poetrybook.data.Poem
 
 /**
  * The first page of every book: a generated page listing every poem, like the contents sheet.
- * Like the sheet, it ends with the new, blank poem. Tapping a row calls [onSelect] with that poem's index.
+ * Tapping a row calls [onSelect] with that poem's index.
  */
 @Composable
 fun ContentsPage(

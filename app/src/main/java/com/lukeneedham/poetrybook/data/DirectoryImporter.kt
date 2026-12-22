@@ -36,7 +36,7 @@ class DirectoryImporter(
                 poems = poems,
                 updatedAt = maxOf(poems.maxOfOrNull { it.modifiedAt } ?: 0L, settings.legacyBookUpdated(subFolder.documentId)),
             )
-        }.toMutableList()
+        }.filter { it.poems.isNotEmpty() }.toMutableList() // a folder with no poems makes no book
 
         val loose = readPoems(root)
         if (loose.isNotEmpty()) {

@@ -24,9 +24,8 @@ private fun ShelfPageScreenshot() {
             onColumnsChange = {},
             onSortChange = {},
             onOpenBook = {},
-            onCreateBook = { _, _, _ -> },
+            onNewPoem = {},
             onEditBook = { _, _, _, _ -> },
-            onDeleteBook = { _, _ -> },
             onOpenSettings = {},
             onOpenSearch = {},
         )

@@ -1,9 +1,12 @@
 package com.lukeneedham.poetrybook.data
 
-/** A poem as the search sees it: its current title and text, and the book it is in. */
+/**
+ * A poem as the search sees it: its current title and text, and one of the books it is in. A poem
+ * with no live book has a null [bookId] and an empty [bookName].
+ */
 data class SearchPoem(
     val id: String,
-    val bookId: String,
+    val bookId: String?,
     val bookName: String,
     val title: String,
     val body: String,

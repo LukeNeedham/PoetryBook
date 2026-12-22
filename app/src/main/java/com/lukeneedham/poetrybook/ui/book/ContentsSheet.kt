@@ -54,9 +54,8 @@ import com.lukeneedham.poetrybook.data.Poem
 
 /**
  * The contents page: a sheet that drops down from the top of the screen and lists every poem.
- * Tapping a poem calls [onSelect]; tapping the title calls [onSelectContentsPage]; new poems are started on the book's last page, not here.
- * Pressing and holding a poem lets you drag it to another place in the list, which calls
- * [onMove]; the blank poem at the end can't be moved and nothing can be dragged below it.
+ * Tapping a poem calls [onSelect]; tapping the title calls [onSelectContentsPage].
+ * Pressing and holding a poem lets you drag it to another place in the list, which calls [onMove].
  * The handle at the bottom can be dragged up to close the sheet.
  */
 @Composable
@@ -123,7 +122,7 @@ fun ContentsSheet(
                     val listState = rememberLazyListState(
                         initialFirstVisibleItemIndex = currentIndex.coerceAtLeast(0),
                     )
-                    val reorder = rememberReorderState(listState, movableCount = (poems.size - 1).coerceAtLeast(0), onMove = onMove)
+                    val reorder = rememberReorderState(listState, movableCount = poems.size, onMove = onMove)
                     LazyColumn(state = listState, modifier = Modifier.weight(1f, fill = false)) {
                         itemsIndexed(poems, key = { _, poem -> poem.id }) { index, poem ->
                             val dragged = reorder.draggedKey == poem.id
@@ -134,7 +133,7 @@ fun ContentsSheet(
                                 onClick = { onSelect(index) },
                                 modifier = Modifier
                                     .then(if (dragged) Modifier else Modifier.animateItem())
-                                    .reorderable(reorder, key = poem.id, enabled = index < poems.size - 1)
+                                    .reorderable(reorder, key = poem.id, enabled = true)
                                     .then(
                                         if (dragged) {
                                             Modifier.background(AppTheme.current.colors.sheet.highlight)

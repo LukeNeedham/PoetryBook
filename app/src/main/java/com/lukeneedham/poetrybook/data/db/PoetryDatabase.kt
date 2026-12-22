@@ -6,7 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 /**
- * The app's database: books, the poems in them, and every saved version of each poem.
+ * The app's database: books (the tags), the poems with them, and every saved version of each poem.
  * See docs/database.md for the schema and the reasons behind it.
  *
  * Room turns foreign key enforcement on, which the cascading deletes rely on.
@@ -19,8 +19,8 @@ import androidx.room.RoomDatabase
  * to `app/schemas/`; keep them all, so migrations can be tested.
  */
 @Database(
-    entities = [BookEntity::class, PoemEntity::class, PoemVersionEntity::class],
-    version = 1,
+    entities = [BookEntity::class, PoemEntity::class, PoemBookEntity::class, PoemVersionEntity::class],
+    version = 2,
     exportSchema = true,
 )
 abstract class PoetryDatabase : RoomDatabase() {
@@ -33,6 +33,7 @@ abstract class PoetryDatabase : RoomDatabase() {
 
         fun get(context: Context): PoetryDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, PoetryDatabase::class.java, "poetrybook.db")
+                .addMigrations(Migration1To2)
                 .build()
                 .also { instance = it }
         }

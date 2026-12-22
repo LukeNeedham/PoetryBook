@@ -43,15 +43,12 @@ import com.lukeneedham.poetrybook.R
 import com.lukeneedham.poetrybook.ui.book.formatTimestamp
 import androidx.compose.ui.tooling.preview.Preview
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
-import com.lukeneedham.poetrybook.data.BinBook
 import com.lukeneedham.poetrybook.data.BinPoem
 
 @Composable
 internal fun BinPageContent(
-    books: List<BinBook>,
     poems: List<BinPoem>,
     onBack: () -> Unit,
-    onOpenBook: (bookId: String) -> Unit,
     onOpenPoem: (poemId: String) -> Unit,
 ) {
     BinScaffold(title = stringResource(R.string.bin), onBack = onBack) {
@@ -61,31 +58,20 @@ internal fun BinPageContent(
             color = AppTheme.current.colors.text.secondary,
             modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
         )
-        if (books.isEmpty() && poems.isEmpty()) {
+        if (poems.isEmpty()) {
             Text(
                 text = stringResource(R.string.bin_empty),
                 style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp),
                 modifier = Modifier.padding(start = 8.dp, top = 24.dp),
             )
         }
-        if (books.isNotEmpty()) {
-            SectionTitle(stringResource(R.string.bin_books))
-            books.forEach { book ->
-                BinRow(
-                    title = book.name,
-                    subtitle = pluralStringResource(R.plurals.poem_count, book.poemCount, book.poemCount) +
-                        " · " + formatTimestamp(book.deletedAt),
-                    onClick = { onOpenBook(book.id) },
-                )
-            }
-        }
         if (poems.isNotEmpty()) {
             SectionTitle(stringResource(R.string.bin_poems))
             poems.forEach { poem ->
                 BinRow(
                     title = poem.title.ifBlank { stringResource(R.string.untitled) },
-                    subtitle = stringResource(R.string.bin_poem_from, poem.bookName) +
-                        " · " + formatTimestamp(poem.deletedAt),
+                    subtitle = (if (poem.bookName.isBlank()) "" else stringResource(R.string.bin_poem_from, poem.bookName) + " · ") +
+                        formatTimestamp(poem.deletedAt),
                     onClick = { onOpenPoem(poem.id) },
                 )
             }
@@ -126,10 +112,8 @@ private fun BinRow(title: String, subtitle: String, onClick: () -> Unit) {
 private fun Preview() {
     AppTheme {
         BinPageContent(
-            books = listOf(BinBook("b", "Winter", null, poemCount = 4, deletedAt = 1_700_000_000_000)),
             poems = listOf(BinPoem("p", "Evening", "The light goes slowly", "Love poems", deletedAt = 1_700_100_000_000)),
             onBack = {},
-            onOpenBook = {},
             onOpenPoem = {},
         )
     }

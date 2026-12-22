@@ -14,6 +14,10 @@ sealed interface Route : NavKey {
     @Serializable
     data class Book(val bookId: String, val poemId: String? = null) : Route
 
+    /** Writes a poem, outside any book, and chooses its tags. [poemId] is a poem to edit, or null to write a new one. */
+    @Serializable
+    data class EditPoem(val poemId: String? = null) : Route
+
     /** An earlier version of a poem, read-only. [createdAt] is the version's timestamp. */
     @Serializable
     data class History(val poemId: String, val createdAt: Long) : Route
@@ -35,13 +39,11 @@ sealed interface Route : NavKey {
     @Serializable
     data object Crashes : Route
 
-    /** Deleted books and poems. */
+    /** Deleted poems. */
     @Serializable
     data object Bin : Route
 
     @Serializable
     data class BinPoem(val poemId: String) : Route
 
-    @Serializable
-    data class BinBook(val bookId: String) : Route
 }
