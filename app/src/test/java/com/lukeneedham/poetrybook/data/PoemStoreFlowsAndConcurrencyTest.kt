@@ -65,19 +65,20 @@ class PoemStoreFlowsAndConcurrencyTest : DatabaseTestBase() {
     @Test
     fun `the shelf poem count follows saving, binning, restoring and deleting`() = test {
         coroutineScope {
+            // A book is on the shelf only while a poem has its tag: with no poem it is not listed at all
             val book = newBook()
             val watch = Watch(this, store.observeBooks())
-            watch.await { it.single().poemCount == 0 }
+            watch.await { it.isEmpty() }
 
             val p = write(book, "A")
             watch.await { it.single().poemCount == 1 }
             store.binPoem(p.id)
-            watch.await { it.single().poemCount == 0 }
+            watch.await { it.isEmpty() }
             store.restorePoem(p.id)
             watch.await { it.single().poemCount == 1 }
             store.binPoem(p.id)
             store.deletePoemForever(p.id)
-            watch.await { it.single().poemCount == 0 }
+            watch.await { it.isEmpty() }
             watch.stop()
         }
     }

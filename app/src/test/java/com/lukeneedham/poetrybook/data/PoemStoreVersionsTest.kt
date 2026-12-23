@@ -269,15 +269,17 @@ class PoemStoreVersionsTest : DatabaseTestBase() {
     // --- Which book, which poem ---
 
     @Test
-    fun `saving a stored poem under another book id does not move it`() = test {
+    fun `saving a stored poem under another book id adds that tag and does not copy the poem`() = test {
         val one = newBook("One")
         val two = newBook("Two")
         store.save(one, Poem("p", "A"))
         clock += 1_000
         store.save(two, Poem("p", "B"))
 
+        // The poem is in both books now (a book is a tag), and is still one poem
         assertEquals(listOf("B"), titles(one))
-        assertTrue(titles(two).isEmpty())
+        assertEquals(listOf("B"), titles(two))
+        assertEquals(setOf(one, two), store.bookIdsOf("p"))
     }
 
     @Test

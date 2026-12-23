@@ -1,0 +1,10 @@
+{
+  "type": "llm",
+  "session": "https://claude.ai/code/session_011Hqj241zUgyjweL5WnH9Zo",
+  "description": "The unit tests of PoetryBook had never run in CI, and since the tags change (#68) they did not even compile. They are brought up to date: all 355 now compile and pass (`./gradlew testDebugUnitTest`). Only tests and test setup change; no test was skipped, disabled or deleted, and the app code is untouched.\n\n- **Compile errors**: the tests still used `pageOf(poemId)`, a helper that went with the old one-book-per-poem schema (it is back in `DatabaseTestBase`, taking the book now that a poem is in several), and `BackupPoem.copy(at = ...)`, which is `modifiedAt`.\n- **Koin started twice**: Robolectric makes an `Application` for every test, and the app's `App` starts Koin and the backup in `onCreate`, so every test after the first failed (`KoinApplicationAlreadyStartedException`). The tests build what they need themselves, so `robolectric.properties` now says `application=android.app.Application`.\n- **Tests of behaviour that changed on purpose** are updated to what the code documents: deleting a live poem for good closes the gap (`PoemStore.deletePoemForever`), a book with no poem is not on the shelf, and saving a stored poem under another book adds that tag instead of ignoring it.\n- **`BackupWriterTest`** renamed the manifest too, so it could not be found; the fake provider now renames only poem files.\n- **`schemas/.../2.json`** had a placeholder identity hash of zeros; it is the real one of the database now (`4c1c5ea5...`).\n\nThis PR does not have the `test` job yet: it comes with the sync of `ci-workflows` #141.",
+  "testing": [
+    "Open the app, add a poem with two tags and bin it: it leaves both books; restore it from the bin: it is at the end of both.",
+    "Delete a poem for good from the bin: the other poems keep their page numbers without a gap.",
+    "Make a backup to a folder, then change a poem and back up again: only the changed poem's file is written."
+  ]
+}
