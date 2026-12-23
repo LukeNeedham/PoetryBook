@@ -17,11 +17,12 @@ of its own, outside any book, where you choose its tags, and it is in every book
 on the shelf is always the new poem book, which opens that page. A contents sheet drops from the top
 to jump to any poem. Saving an edit keeps a new version of the poem, so its history lists every earlier version to
 read and copy, and a notepad beside the poem holds rhymes and ideas. Deleted poems wait in the bin until
-you restore them or delete them for good, and a one-off import copies a folder of text files into the app.
+you restore them or delete them for good.
 
 Every poem is also copied to a backup folder you choose, outside the app, a few seconds after each change, so your poems survive the
-app being deleted. The app asks for that folder when it opens and can't be used without it. If the folder holds a backup and the app has
-lost its poems, they can be put back from it.
+app being deleted. The app asks for that folder when it opens and can't be used without it. The folder must be empty (or hold only this
+app's own backup), so a backup never writes over anything else. Poems are put back from a backup with *Restore from a backup*, a separate
+action: choosing a folder never reads poems out of it.
 
 ## Screenshots
 
@@ -59,9 +60,8 @@ destructive are in [docs/database.md](docs/database.md). The backup folder and i
 Every page has a view model of its own, and the pages are `XPage` plus a stateless `XPageContent`, each in its own
 file. The page turn is in `pageturn/` (`PageTurnBook` shows composable pages one
 at a time and curls between them; `geometry/` and `turn/` are the framework-free curl maths from
-[TurnThePage](https://github.com/LukeNeedham/TurnThePage)). Import (`DirectoryImporter`) reads a folder through
-the Storage Access Framework: every subfolder is a book and every `.txt` file in it a poem, with loose files going
-into a book called Misc.
+[TurnThePage](https://github.com/LukeNeedham/TurnThePage)). The backup folder is reached through the Storage Access
+Framework (`data/backup/`).
 
 ## Wishlist
 
