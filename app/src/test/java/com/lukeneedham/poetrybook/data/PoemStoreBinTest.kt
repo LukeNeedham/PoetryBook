@@ -277,14 +277,14 @@ class PoemStoreBinTest : DatabaseTestBase() {
     }
 
     @Test
-    fun `deleting a live poem for good removes it without closing the gap, which binning must have done first`() = test {
-        // The app only deletes for good from the bin. Deleting a live poem directly is not a supported path:
-        // this pins down what happens so a change to it is deliberate.
+    fun `deleting a live poem for good closes the gap it leaves`() = test {
+        // The app only deletes for good from the bin, but a live poem that is deleted directly leaves no gap behind either
+        // (PoemStore.deletePoemForever).
         val book = newBook()
         val a = write(book, "A"); write(book, "B")
         store.deletePoemForever(a.id)
         assertEquals(listOf("B"), titles(book))
-        assertEquals(listOf(1), pages(book))
+        assertEquals(listOf(0), pages(book))
     }
 
     @Test

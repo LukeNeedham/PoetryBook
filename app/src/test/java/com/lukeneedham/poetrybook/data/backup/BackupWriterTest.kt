@@ -69,7 +69,7 @@ class BackupWriterTest {
         backUp(rain, sun)
         storage.log.clear()
 
-        val written = backUp(rain.copy(body = "wetter", at = 9L), sun)
+        val written = backUp(rain.copy(body = "wetter", modifiedAt = 9L), sun)
 
         assertEquals(1, written)
         assertTrue(storage.log.contains("write ${fileOf("rain-0001")}"))
@@ -123,7 +123,8 @@ class BackupWriterTest {
 
     @Test
     fun `if the provider gives a new file another name, the manifest says the name it has`() {
-        storage.renameNewFile = { "renamed $it" }
+        // Only the poem files: a provider finds the manifest by its name, which it never changes
+        storage.renameNewFile = { if (it == BackupFormat.manifestName) it else "renamed $it" }
 
         backUp(rain)
 
@@ -263,7 +264,7 @@ class BackupWriterTest {
         storage.cutShort += fileOf("rain-0001")
 
         try {
-            backUp(rain.copy(body = "much wetter", at = 9L))
+            backUp(rain.copy(body = "much wetter", modifiedAt = 9L))
             fail("should have failed")
         } catch (_: IOException) {
         }
@@ -287,10 +288,10 @@ class BackupWriterTest {
 
     @Test
     fun `text that is newer in the backup than in the app is not written over by the older one`() {
-        backUp(rain.copy(body = "newer", at = 50L))
+        backUp(rain.copy(body = "newer", modifiedAt = 50L))
         storage.log.clear()
 
-        backUp(rain.copy(body = "older, from a rolled back database", at = 10L))
+        backUp(rain.copy(body = "older, from a rolled back database", modifiedAt = 10L))
 
         assertEquals("newer", storage.files.getValue(fileOf("rain-0001")))
         assertEquals(50L, manifest().poems.single().modifiedAt)
@@ -299,9 +300,9 @@ class BackupWriterTest {
 
     @Test
     fun `an edit made after a rollback is written over the backup as usual`() {
-        backUp(rain.copy(body = "newer", at = 50L))
+        backUp(rain.copy(body = "newer", modifiedAt = 50L))
 
-        backUp(rain.copy(body = "edited again", at = 60L))
+        backUp(rain.copy(body = "edited again", modifiedAt = 60L))
 
         assertEquals("edited again", storage.files.getValue(fileOf("rain-0001")))
     }

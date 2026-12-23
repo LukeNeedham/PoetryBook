@@ -55,7 +55,17 @@ abstract class DatabaseTestBase {
 
     /** The page number of each live poem, in page order: a healthy book gives 0, 1, 2… */
     protected suspend fun pages(bookId: String): List<Int> =
-        db.poemDao().liveIds(bookId).map { id -> pageOf(id)!! }
+        db.poemDao().liveIds(bookId).map { id -> pageOf(id, bookId)!! }
+
+    /**
+     * The page of a poem in a book: the number it has among the live poems of the book, or null when it is in the bin. A poem can be in
+     * several books now (a book is a tag), so the book is needed unless the poem is in only one.
+     */
+    protected suspend fun pageOf(poemId: String, bookId: String? = null): Int? {
+        val placements = db.poemDao().placements(poemId)
+        val placement = if (bookId != null) placements.single { it.bookId == bookId } else placements.single()
+        return placement.position
+    }
 
     protected fun range(n: Int): List<Int> = (0 until n).toList()
 }
