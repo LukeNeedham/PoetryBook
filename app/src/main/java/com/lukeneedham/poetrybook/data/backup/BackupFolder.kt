@@ -8,8 +8,10 @@ import java.io.FileNotFoundException
 import java.io.IOException
 
 /**
- * Whether the backup folder can be used. [Unknown] is a provider that didn't answer (a cloud folder
- * that is offline, say): the folder may well be fine, so it is not a reason to lock anyone out.
+ * Whether the backup folder can be used. [Missing] is a folder the provider says is gone (it answers with no
+ * cursor or an empty one) or that can't be written to or that the app may no longer use. [Unknown] is a provider
+ * that failed in some other way (a cloud folder that is offline, say): the folder may well be fine, so it is not
+ * a reason to lock anyone out.
  */
 enum class FolderState { Usable, Missing, Unknown }
 
