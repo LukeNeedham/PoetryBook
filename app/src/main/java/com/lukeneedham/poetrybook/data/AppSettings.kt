@@ -1,12 +1,8 @@
 package com.lukeneedham.poetrybook.data
 
 import android.content.Context
-import org.json.JSONArray
 
-/**
- * Small app-private preferences: how the shelf is sorted, plus what earlier versions of the app
- * remembered about books kept as folders, which is read once when such a folder is imported.
- */
+/** Small app-private preferences: how the shelf is sorted and laid out, and the backup folder. */
 class AppSettings(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
@@ -48,25 +44,22 @@ class AppSettings(context: Context) {
         }
 
     /**
-     * The file names (without extension) in page order, as the old folder-based app last saved them
-     * for the book folder with [folderKey] (see [PoemFolder.key]).
+     * The ids of poems the user deleted forever and the backup hasn't dropped yet. The backup keeps every poem the
+     * app no longer has, unless it is in here: that is what tells a poem deleted on purpose from one that was lost.
      */
-    fun legacyPageOrder(folderKey: String): List<String> {
-        val json = prefs.getString("order|$folderKey", null) ?: return emptyList()
-        return try {
-            val array = JSONArray(json)
-            List(array.length()) { array.getString(it) }
-        } catch (_: Exception) {
-            emptyList()
-        }
+    val deletedForever: Set<String>
+        @Synchronized get() = prefs.getStringSet(KEY_DELETED_FOREVER, null)?.toSet().orEmpty()
+
+    @Synchronized
+    fun addDeletedForever(id: String) {
+        prefs.edit().putStringSet(KEY_DELETED_FOREVER, deletedForever + id).apply()
     }
 
-    /** The cover colour (ARGB) the old app gave the book folder with [documentId], or null. */
-    fun legacyBookColor(documentId: String): Int? =
-        if (prefs.contains("color|$documentId")) prefs.getInt("color|$documentId", 0) else null
-
-    /** When the old app last changed the book folder with [documentId], or 0. */
-    fun legacyBookUpdated(documentId: String): Long = prefs.getLong("updated|$documentId", 0L)
+    /** Forgets [ids] once the backup has dropped them. */
+    @Synchronized
+    fun removeDeletedForever(ids: Set<String>) {
+        prefs.edit().putStringSet(KEY_DELETED_FOREVER, deletedForever - ids).apply()
+    }
 
     companion object {
         const val MIN_SHELF_COLUMNS = 1
@@ -77,5 +70,6 @@ class AppSettings(context: Context) {
         private const val KEY_HISTORY_CHANGES = "showHistoryChanges"
         private const val KEY_BACKUP_FOLDER = "backupFolder"
         private const val KEY_LAST_BACKUP = "lastBackupAt"
+        private const val KEY_DELETED_FOREVER = "deletedForever"
     }
 }

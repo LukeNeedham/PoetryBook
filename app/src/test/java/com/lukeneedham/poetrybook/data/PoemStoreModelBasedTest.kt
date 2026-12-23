@@ -138,21 +138,6 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
                     book.color = color
                     say("editBook -> ${book.name}")
                 }
-                "importBook" -> {
-                    val n = random.nextInt(0, 5)
-                    val name = "I${counter++}"
-                    val imported = List(n) { ImportedPoem("IP${counter++}", "ib $it", random.nextLong(0, 5_000)) }
-                    val id = store.importBook(name, random.nextInt(), imported, 0)
-                    assertEquals(fail(step, "an import of no poems makes no book"), n > 0, db.bookDao().count(id) == 1)
-                    if (n > 0) {
-                        val mb = MBook(id, name, 0)
-                        mb.hadPoem = true
-                        mb.color = store.observeBooks().first().single { it.id == id }.color!!
-                        store.poems(id).forEach { mb.live += MPoem(it.id, it.title, it.body) }
-                        books += mb
-                    }
-                    say("importBook $name ($n)")
-                }
             }
         }
 
@@ -214,7 +199,7 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
 
     private val mixed = mapOf(
         "createBook" to 3, "newPoem" to 10, "editPoem" to 8, "binPoem" to 5, "restorePoem" to 4,
-        "deletePoemForever" to 2, "reorder" to 5, "setNotes" to 3, "editBook" to 2, "importBook" to 1,
+        "deletePoemForever" to 2, "reorder" to 5, "setNotes" to 3, "editBook" to 2,
     )
 
     private val binHeavy = mapOf(
@@ -231,7 +216,7 @@ class PoemStoreModelBasedTest : DatabaseTestBase() {
     )
 
     private val bookHeavy = mapOf(
-        "createBook" to 6, "newPoem" to 6, "editBook" to 6, "importBook" to 3, "binPoem" to 4,
+        "createBook" to 6, "newPoem" to 6, "editBook" to 6, "binPoem" to 4,
         "restorePoem" to 3, "deletePoemForever" to 6,
     )
 

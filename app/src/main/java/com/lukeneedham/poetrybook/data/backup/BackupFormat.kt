@@ -5,7 +5,18 @@ import org.json.JSONObject
 import java.security.MessageDigest
 
 /** One poem of a backup folder's manifest: which file holds its text, and a hash of that text. */
-data class ManifestPoem(val id: String, val file: String, val sha256: String)
+data class ManifestPoem(
+    val id: String,
+    val title: String,
+    val file: String,
+    val sha256: String,
+    val modifiedAt: Long,
+    val deletedAt: Long?,
+    val bookIds: List<String>,
+)
+
+/** What a backup folder's manifest says: every book and every poem, but not the poems' text, which is in their files. */
+data class Manifest(val books: List<BackupBook>, val poems: List<ManifestPoem>)
 
 /**
  * What a backup folder holds: one `.txt` file per poem with the poem's text, and one manifest,
@@ -15,6 +26,9 @@ data class ManifestPoem(val id: String, val file: String, val sha256: String)
  */
 object BackupFormat {
     const val manifestName = "poetrybook-backup.json"
+
+    /** The manifest as it was before the last backup: a second copy, so one cut short can't leave no readable manifest. */
+    const val previousManifestName = "poetrybook-backup.previous.json"
 
     private const val formatVersion = 1
     private const val maxTitleLength = 60
@@ -50,11 +64,15 @@ object BackupFormat {
     fun sha256(text: String): String =
         MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
 
-    /** The manifest for [contents], with the file of each poem from [fileNames], saved at [savedAt]. */
-    fun manifest(contents: BackupContents, fileNames: Map<String, String>, savedAt: Long): String {
-        val books = JSONArray()
-        contents.books.forEach {
-            books.put(
+    /** The manifest entry of [poem], whose text is in [file]. */
+    fun entryOf(poem: BackupPoem, file: String) =
+        ManifestPoem(poem.id, poem.title, file, sha256(poem.body), poem.modifiedAt, poem.deletedAt, poem.bookIds)
+
+    /** The manifest of these [books] and [poems], saved at [savedAt]. */
+    fun manifest(books: List<BackupBook>, poems: List<ManifestPoem>, savedAt: Long): String {
+        val bookArray = JSONArray()
+        books.forEach {
+            bookArray.put(
                 JSONObject()
                     .put("id", it.id)
                     .put("name", it.name)
@@ -62,14 +80,14 @@ object BackupFormat {
                     .put("updatedAt", it.updatedAt),
             )
         }
-        val poems = JSONArray()
-        contents.poems.forEach {
-            poems.put(
+        val poemArray = JSONArray()
+        poems.forEach {
+            poemArray.put(
                 JSONObject()
                     .put("id", it.id)
                     .put("title", it.title)
-                    .put("file", fileNames.getValue(it.id))
-                    .put("sha256", sha256(it.body))
+                    .put("file", it.file)
+                    .put("sha256", it.sha256)
                     .put("modifiedAt", it.modifiedAt)
                     .put("deletedAt", it.deletedAt ?: JSONObject.NULL)
                     .put("tags", JSONArray(it.bookIds)),
@@ -78,18 +96,40 @@ object BackupFormat {
         return JSONObject()
             .put("format", formatVersion)
             .put("savedAt", savedAt)
-            .put("books", books)
-            .put("poems", poems)
+            .put("books", bookArray)
+            .put("poems", poemArray)
             .toString(2)
     }
 
-    /** The poems of a manifest written by [manifest], or null if [json] isn't one. */
-    fun parseManifest(json: String): List<ManifestPoem>? = try {
-        val poems = JSONObject(json).getJSONArray("poems")
-        List(poems.length()) {
-            val poem = poems.getJSONObject(it)
-            ManifestPoem(poem.getString("id"), poem.getString("file"), poem.getString("sha256"))
-        }
+    /** The manifest [json] holds, or null if it isn't one written by [manifest]. */
+    fun parseManifest(json: String): Manifest? = try {
+        val root = JSONObject(json)
+        val books = root.getJSONArray("books")
+        val poems = root.getJSONArray("poems")
+        Manifest(
+            books = List(books.length()) {
+                val book = books.getJSONObject(it)
+                BackupBook(
+                    id = book.getString("id"),
+                    name = book.getString("name"),
+                    color = if (book.isNull("color")) null else book.getInt("color"),
+                    updatedAt = book.getLong("updatedAt"),
+                )
+            },
+            poems = List(poems.length()) {
+                val poem = poems.getJSONObject(it)
+                val tags = poem.getJSONArray("tags")
+                ManifestPoem(
+                    id = poem.getString("id"),
+                    title = poem.getString("title"),
+                    file = poem.getString("file"),
+                    sha256 = poem.getString("sha256"),
+                    modifiedAt = poem.getLong("modifiedAt"),
+                    deletedAt = if (poem.isNull("deletedAt")) null else poem.getLong("deletedAt"),
+                    bookIds = List(tags.length()) { index -> tags.getString(index) },
+                )
+            },
+        )
     } catch (_: Exception) {
         null
     }

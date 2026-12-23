@@ -67,7 +67,6 @@
     <string name="notepad_hint">Ideas, rhymes, metaphors…</string>
 
     <string name="bookshelf">Bookshelf</string>
-    <string name="misc_book">Misc</string>
     <string name="new_poem">New poem</string>
     <string name="book_name">Book name</string>
     <string name="new_book_failed">Something went wrong. Please try again.</string>
@@ -82,8 +81,26 @@
         <item quantity="other">%d poems</item>
     </plurals>
 
+    <string name="gate_title">Choose a backup folder</string>
+    <string name="gate_message_not_chosen">PoetryBook keeps a copy of every poem in a folder outside the app, so your poems are safe if the app is deleted or its data is lost. Choose an empty folder for it to continue, or restore from a backup you already have.</string>
+    <string name="gate_message_lost">The backup folder can\'t be found any more, or the app may no longer use it. Choose a folder to continue.</string>
+    <string name="gate_message_unusable">The app can\'t write to that folder. Please choose another one.</string>
+    <string name="gate_message_not_empty">That folder isn\'t empty. Choose an empty folder for the backup, or use Restore from a backup to put poems back from a folder that holds one.</string>
+    <string name="gate_message_no_backup">That folder has no PoetryBook backup in it. Choose the folder that holds your backup.</string>
+    <string name="gate_restore_from_folder">Restore from a backup</string>
+    <string name="gate_message_restore_failed">The poems couldn\'t be restored from that folder. Please try again or choose another one.</string>
+    <string name="gate_choose_folder">Choose folder</string>
+    <string name="gate_choose_another">Choose another folder</string>
+    <string name="gate_working">Please wait…</string>
+    <string name="gate_restore_title">Backup found</string>
+    <plurals name="gate_restore_message">
+        <item quantity="one">This folder holds a backup with %d poem that isn\'t in the app. Put it back to continue.</item>
+        <item quantity="other">This folder holds a backup with %d poems that aren\'t in the app. Put them back to continue.</item>
+    </plurals>
+    <string name="gate_restore">Put the poems back</string>
+
     <string name="backup_title">Backup</string>
-    <string name="backup_description">Poems are copied to a folder you choose, outside the app, every time you change one. They stay there if the app is deleted. Each poem is a text file, and one file keeps its tags.</string>
+    <string name="backup_description">Poems are copied to a folder you choose, outside the app, every time you change one. They stay there if the app is deleted. Each poem is a text file, and one file keeps its tags. The folder must be empty. To get poems back from a backup, use Restore from a backup.</string>
     <string name="backup_no_folder">No backup folder chosen.</string>
     <string name="backup_folder">Backing up to: %1$s</string>
     <string name="backup_folder_unknown">a folder that can\'t be read</string>
@@ -92,13 +109,16 @@
     <string name="backup_last">Last backup: %1$s</string>
     <string name="backup_choose_folder">Choose backup folder</string>
     <string name="backup_now">Back up now</string>
+    <string name="backup_restore">Restore from a backup</string>
+    <string name="backup_notice_not_empty">That folder isn\'t empty, so it can\'t be the backup folder. Choose an empty folder, or use Restore from a backup to put poems back from a folder that holds one.</string>
+    <string name="backup_notice_unusable">The app can\'t read or write that folder. Please choose another one.</string>
+    <string name="backup_notice_no_backup">That folder has no PoetryBook backup in it.</string>
+    <string name="backup_notice_failed">The poems couldn\'t be put back from that folder.</string>
+    <plurals name="backup_notice_restored">
+        <item quantity="one">%d poem was put back from the backup.</item>
+        <item quantity="other">%d poems were put back from the backup.</item>
+    </plurals>
 
-    <string name="import_title">Import</string>
-    <string name="import_description">Copy poems from a folder into the app, once. Every folder inside it becomes a book (a tag), and each text file in a book folder becomes a poem. The app doesn\'t keep the folder or change it afterwards.</string>
-    <string name="import_choose_folder">Choose folder to import</string>
-    <string name="importing">Importing…</string>
-    <string name="import_failed">That folder couldn\'t be read. Please choose another one.</string>
-    <string name="import_done">Imported %1$d books and %2$d poems.</string>
 
     <string name="bin">Bin</string>
     <string name="debug">Debug</string>

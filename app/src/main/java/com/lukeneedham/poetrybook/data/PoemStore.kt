@@ -16,12 +16,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.UUID
 
-/** A poem read from a directory, on its way into the database. */
-data class ImportedPoem(val title: String, val body: String, val modifiedAt: Long)
-
-/** A book read from a directory, on its way into the database. [updatedAt] 0 means unknown. */
-data class ImportedBook(val name: String, val color: Int?, val poems: List<ImportedPoem>, val updatedAt: Long)
-
 /**
  * Everything the app does with books, poems, their history and the bin. A book is a tag: a poem
  * is in every book that has it as a tag, which may be none. A poem's current title and text are
@@ -263,31 +257,47 @@ class PoemStore(
         )
     }
 
-    // --- Import ---
-
-    /** Adds a book with these poems, each with a first version. Returns the new book's id. */
-    suspend fun importBook(name: String, color: Int?, imported: List<ImportedPoem>, updatedAt: Long): String =
-        db.withTransaction {
-            val at = now()
-            val book = BookEntity(newId(), name.trim(), color, updatedAt = if (updatedAt > 0) updatedAt else at)
-            books.insert(book)
-            imported.forEachIndexed { index, poem ->
-                val id = newId()
-                poems.insert(PoemEntity(id))
-                poems.insert(PoemBookEntity(id, book.id, position = index))
-                poems.insert(
-                    PoemVersionEntity(id, if (poem.modifiedAt > 0) poem.modifiedAt else at, poem.title, poem.body),
-                )
+    /**
+     * Puts the poems of a backup back, in one transaction: every poem in [restored] that isn't stored
+     * yet (by id), with its text, its time, whether it is in the bin and its tags. A tag is a book that
+     * is made from [backupBooks] if it isn't there; one that isn't in [backupBooks] is left off. A poem is the last
+     * page of each of its books, and a poem left with no tag goes in Other. A poem that is already
+     * stored is left as it is, except that the backup's text is added to its history as its newest
+     * version if the backup's is newer and differs. Returns how many poems were put back or updated.
+     */
+    suspend fun restoreFromBackup(backupBooks: List<BackupBook>, restored: List<BackupPoem>): Int = db.withTransaction {
+        val at = now()
+        val backedUpBooks = backupBooks.associateBy { it.id }
+        var count = 0
+        // Page order isn't kept in a backup: the poems come back in the order they were last saved.
+        restored.sortedWith(compareBy({ it.modifiedAt }, { it.id })).forEach { poem ->
+            if (poems.poem(poem.id) != null) {
+                // A poem the app has keeps everything it has; the backup's text is added to its history if it is newer.
+                val latest = poems.latestVersion(poem.id)
+                if (latest != null && poem.modifiedAt > latest.createdAt && (latest.title != poem.title || latest.body != poem.body)) {
+                    poems.insert(PoemVersionEntity(poem.id, poem.modifiedAt, poem.title, poem.body))
+                    count++
+                }
+                return@forEach
             }
-            // A folder with no poems makes no book: a book is only there while a poem has its tag.
-            books.deleteIfUnused(book.id)
-            book.id
+            poems.insert(PoemEntity(poem.id, deletedAt = poem.deletedAt))
+            poems.insert(PoemVersionEntity(poem.id, if (poem.modifiedAt > 0) poem.modifiedAt else at, poem.title, poem.body))
+            poem.bookIds.filter { it != OtherBookId }.distinct().forEach { bookId ->
+                if (books.count(bookId) == 0) {
+                    val book = backedUpBooks[bookId] ?: return@forEach
+                    books.insert(BookEntity(book.id, book.name, book.color, book.updatedAt))
+                }
+                val page = if (poem.deletedAt == null) poems.count(bookId) else null
+                poems.insert(PoemBookEntity(poem.id, bookId, page))
+            }
+            keepOtherTagRight(poem.id, at)
+            count++
         }
-
-    /** Adds all these books in one transaction: either every one of them is imported, or none is. */
-    suspend fun importBooks(imported: List<ImportedBook>): List<String> = db.withTransaction {
-        imported.map { importBook(it.name, it.color, it.poems, it.updatedAt) }
+        count
     }
+
+    /** The ids of every poem stored, live or in the bin. */
+    suspend fun poemIds(): Set<String> = poems.backupRows().map { it.id }.toSet()
 
     private fun BookRow.toBook() = Book(id, name, poemCount, color, updatedAt)
 

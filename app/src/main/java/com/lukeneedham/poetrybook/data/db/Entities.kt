@@ -19,7 +19,7 @@ const val OtherBookName = "Other"
  *
  * - [color] is the cover colour as ARGB; null means "never chosen", and the UI derives a default from the name.
  * - [updatedAt] is deliberately stored rather than derived from the poems' versions: the shelf sorts
- *   by it, and it must also survive imports (which set it from file times) and poems moving to the bin.
+ *   by it, and it must also survive a restore (which sets it from the backup) and poems moving to the bin.
  *
  * A book is a tag: the poems in it are the poems that have it ([PoemBookEntity]). There is no way
  * to delete a book. It is on the shelf only while a live poem has its tag; a poem in the bin keeps
@@ -110,7 +110,7 @@ data class PoemBookEntity(
  *
  * Versions are append-only: the app never updates one. [createdAt] is what identifies a version
  * within its poem, so the key is the pair ([poemId], [createdAt]) — a timestamp alone would not be
- * unique across poems, as an import creates many at once. The app keeps the timestamps of one
+ * unique across poems, as a restore creates many at once. The app keeps the timestamps of one
  * poem strictly increasing, so newest-first order is well defined.
  *
  * Deleting a poem for good deletes all its versions. The key's index also serves the foreign key
