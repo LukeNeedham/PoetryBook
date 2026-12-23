@@ -39,7 +39,8 @@ class BackupFolder(context: Context, private val treeUri: Uri) {
     fun state(): FolderState = try {
         val cursor = resolver.query(rootUri, arrayOf(Document.COLUMN_FLAGS), null, null, null)
         when {
-            cursor == null -> FolderState.Unknown
+            // A document provider answers a folder that no longer exists with no cursor at all, not with an error.
+            cursor == null -> FolderState.Missing
             else -> cursor.use {
                 when {
                     !it.moveToFirst() -> FolderState.Missing
