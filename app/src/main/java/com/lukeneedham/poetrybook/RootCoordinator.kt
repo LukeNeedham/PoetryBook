@@ -47,6 +47,12 @@ class RootCoordinator(private val backup: BackupRepository) {
         }
     }
 
+    /** The app left the screen: back up now if anything changed, instead of waiting for the quiet moment. */
+    fun stopped() {
+        if (mutableGate.value != BackupGateState.Open) return
+        scope.launch { backup.backUpIfChanged() }
+    }
+
     /** The user picked [treeUri] as the backup folder. It is only used if it is empty or holds just this app's backup. */
     fun chooseFolder(treeUri: Uri) {
         mutableGate.value = BackupGateState.Working

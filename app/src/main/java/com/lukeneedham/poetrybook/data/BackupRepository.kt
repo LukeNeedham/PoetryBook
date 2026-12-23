@@ -85,6 +85,7 @@ class BackupRepository(private val context: Context, private val poetry: PoetryR
     private val lock = Mutex()
     private val mutableState = MutableStateFlow(BackupState())
     private var pendingUri: Uri? = null
+    private var backedUpWrites = -1
 
     val state: StateFlow<BackupState> = mutableState
 
@@ -224,11 +225,14 @@ class BackupRepository(private val context: Context, private val poetry: PoetryR
             return@withLock false
         }
         mutableState.update { it.copy(running = true) }
+        // Read before the poems are, so a change made while the backup runs makes another one.
+        val seen = poetry.writes.value
+        val deletedForever = settings.deletedForever
         val worked = withContext(Dispatchers.IO) {
             try {
                 val folder = BackupFolder(context, uri)
                 if (folder.state() == FolderState.Missing) throw IOException("The backup folder is gone or can't be written to")
-                val written = BackupWriter(folder).write(poetry.backupContents(), System.currentTimeMillis())
+                val written = BackupWriter(folder).write(poetry.backupContents(), deletedForever, System.currentTimeMillis())
                 Logger.i("Backed up: $written poem files written")
                 true
             } catch (e: Exception) {
@@ -236,10 +240,20 @@ class BackupRepository(private val context: Context, private val poetry: PoetryR
                 false
             }
         }
-        if (worked) settings.lastBackupAt = System.currentTimeMillis()
+        if (worked) {
+            settings.lastBackupAt = System.currentTimeMillis()
+            settings.removeDeletedForever(deletedForever)
+            backedUpWrites = seen
+        }
         refreshState(running = false, failed = !worked)
         worked
     }
+
+    /**
+     * Backs up if anything changed since the last backup that worked. Called when the app leaves the screen, so
+     * that a change made in the last few seconds is not left waiting for a backup the system may never let run.
+     */
+    suspend fun backUpIfChanged(): Boolean = if (poetry.writes.value == backedUpWrites) true else backUp()
 
     private suspend fun refreshState(running: Boolean = false, failed: Boolean = false) {
         val uri = settings.backupFolderUri?.let(Uri::parse)

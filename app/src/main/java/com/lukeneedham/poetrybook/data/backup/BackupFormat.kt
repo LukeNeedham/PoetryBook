@@ -27,6 +27,9 @@ data class Manifest(val books: List<BackupBook>, val poems: List<ManifestPoem>)
 object BackupFormat {
     const val manifestName = "poetrybook-backup.json"
 
+    /** The manifest as it was before the last backup: a second copy, so one cut short can't leave no readable manifest. */
+    const val previousManifestName = "poetrybook-backup.previous.json"
+
     private const val formatVersion = 1
     private const val maxTitleLength = 60
     private const val shortIdLength = 8
@@ -61,11 +64,15 @@ object BackupFormat {
     fun sha256(text: String): String =
         MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
 
-    /** The manifest for [contents], with the file of each poem from [fileNames], saved at [savedAt]. */
-    fun manifest(contents: BackupContents, fileNames: Map<String, String>, savedAt: Long): String {
-        val books = JSONArray()
-        contents.books.forEach {
-            books.put(
+    /** The manifest entry of [poem], whose text is in [file]. */
+    fun entryOf(poem: BackupPoem, file: String) =
+        ManifestPoem(poem.id, poem.title, file, sha256(poem.body), poem.modifiedAt, poem.deletedAt, poem.bookIds)
+
+    /** The manifest of these [books] and [poems], saved at [savedAt]. */
+    fun manifest(books: List<BackupBook>, poems: List<ManifestPoem>, savedAt: Long): String {
+        val bookArray = JSONArray()
+        books.forEach {
+            bookArray.put(
                 JSONObject()
                     .put("id", it.id)
                     .put("name", it.name)
@@ -73,14 +80,14 @@ object BackupFormat {
                     .put("updatedAt", it.updatedAt),
             )
         }
-        val poems = JSONArray()
-        contents.poems.forEach {
-            poems.put(
+        val poemArray = JSONArray()
+        poems.forEach {
+            poemArray.put(
                 JSONObject()
                     .put("id", it.id)
                     .put("title", it.title)
-                    .put("file", fileNames.getValue(it.id))
-                    .put("sha256", sha256(it.body))
+                    .put("file", it.file)
+                    .put("sha256", it.sha256)
                     .put("modifiedAt", it.modifiedAt)
                     .put("deletedAt", it.deletedAt ?: JSONObject.NULL)
                     .put("tags", JSONArray(it.bookIds)),
@@ -89,8 +96,8 @@ object BackupFormat {
         return JSONObject()
             .put("format", formatVersion)
             .put("savedAt", savedAt)
-            .put("books", books)
-            .put("poems", poems)
+            .put("books", bookArray)
+            .put("poems", poemArray)
             .toString(2)
     }
 

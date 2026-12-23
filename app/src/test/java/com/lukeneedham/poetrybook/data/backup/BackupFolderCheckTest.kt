@@ -93,6 +93,16 @@ class BackupFolderCheckTest {
     }
 
     @Test
+    fun `the second copy of the manifest is part of this app's backup`() {
+        val verdict = BackupFolderCheck.verdict(
+            listOf(BackupFormat.manifestName, BackupFormat.previousManifestName, "T [a].txt"),
+            manifest(saved("a", "x", 5)),
+            listOf(app("a", "x", 5)),
+        )
+        assertEquals(Verdict.Safe, verdict)
+    }
+
+    @Test
     fun `an unrelated file next to a backup is not fine`() {
         val verdict = BackupFolderCheck.verdict(
             listOf(BackupFormat.manifestName, "T [a].txt", "holiday.jpg"),

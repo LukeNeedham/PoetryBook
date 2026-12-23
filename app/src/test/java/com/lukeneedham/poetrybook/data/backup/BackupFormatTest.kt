@@ -57,7 +57,7 @@ class BackupFormatTest {
         val contents = BackupContents(listOf(BackupBook("b1", "Weather", color = null, updatedAt = 3L)), poems)
         val names = BackupFormat.fileNames(poems)
 
-        val json = BackupFormat.manifest(contents, names, savedAt = 77L)
+        val json = BackupFormat.manifest(contents.books, poems.map { BackupFormat.entryOf(it, names.getValue(it.id)) }, savedAt = 77L)
 
         val root = JSONObject(json)
         assertEquals(77L, root.getLong("savedAt"))

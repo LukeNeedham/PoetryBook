@@ -41,6 +41,8 @@ fun Root() {
     }
     // At launch, and on every resume: the folder can be deleted while the app is in the background or beside another window.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { coordinator.check() }
+    // A change made just before the app is left is backed up at once.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { coordinator.stopped() }
 
     AppTheme {
         ProvideDebugSettings(theme = AppTheme.current.toDebugTheme()) {

@@ -27,7 +27,7 @@ object BackupFolderCheck {
         if (visible.isEmpty()) return Verdict.Empty
         if (manifest == null) return Verdict.NotEmpty
 
-        val ownFiles = manifest.poems.map { it.file }.toSet() + BackupFormat.manifestName
+        val ownFiles = manifest.poems.map { it.file }.toSet() + BackupFormat.manifestName + BackupFormat.previousManifestName
         if (visible.any { it !in ownFiles }) return Verdict.NotEmpty
 
         val inApp = app.associateBy { it.id }

@@ -13,6 +13,7 @@ cloud folder. Access is kept across restarts with a persisted URI permission. Th
 Rain [0f3a9c1e].txt              the text of one poem
 Sonnet 18 [41bb02d7].txt
 poetrybook-backup.json           the manifest: everything else
+poetrybook-backup.previous.json  the manifest before the last backup, as a second copy
 ```
 
 - **A poem's id identifies it**, not its title. A text file is named `Title [first 8 characters of the id].txt`, the title made safe for a
@@ -36,13 +37,25 @@ to choose an empty folder or use *Restore from a backup*.
 
 ## When it is written (`BackupRepository`, `BackupWriter`)
 
-About 3 seconds after the last change to a book or poem (`PoetryRepository.writes`), once when the app starts, when a folder is chosen and
-when the user taps *Back up now* in Settings. Only poems whose file name or text hash changed are written. The manifest is written last, and a
-file of the format `Title [id].txt` that is no longer in the manifest is deleted after it, so a backup cut short leaves
-the earlier manifest next to complete files. Because the folder is checked when it is chosen, that only ever touches files of this backup.
+About 3 seconds after the last change to a book or poem (`PoetryRepository.writes`), once when the app starts, when the app leaves the
+screen (if anything changed since the last backup), when a folder is chosen and when the user taps *Back up now* in Settings.
 
-**A backup with poems is never replaced by an empty library.** If the database were emptied by accident, the writer throws instead, so the
-backup is what survives.
+**A poem leaves the backup only when the user deleted it forever.** The rules, all in `BackupWriter`:
+
+- A poem the app has is written to its file if the text differs from what the last backup wrote (its hash) or the file is not the size it should be.
+- A poem the app **doesn't have any more** stays in the backup, file and manifest entry, with its books. A database that was lost, wiped
+  or restored from an older state can never empty or shrink the backup; what it lost is still there for *Restore from a backup*.
+- Deleting a poem forever (Bin) records its id in `AppSettings.deletedForever`. That, and only that, makes the next backup drop its file and
+  manifest entry; the record is then forgotten.
+- A poem whose text in the backup is **newer** than the app's (the app went back to an older state) is not written over by the older text. An edit
+  made afterwards has a newer time and is written as usual.
+- Only a poem's own file is ever deleted: the file of a poem deleted forever, and the old file of a poem whose title changed, after its new file
+  is written. A file is never deleted because of its name alone, and a file that isn't the backup's (`notes.txt`) is never touched.
+
+**Being cut short is survivable.** Every file written is read back and compared with what was meant to be there, or the backup fails. Poem files
+are written first and the manifest last. Before the manifest is replaced, the one it replaces is saved as `poetrybook-backup.previous.json`, and
+both the writer and `BackupReader` use that copy if the manifest can't be read. If neither can be read and the folder holds poem files
+the app doesn't have, the writer refuses to write at all, rather than leave those files without a manifest.
 
 ## The gate (`RootCoordinator`, `BackupFolderGate`)
 

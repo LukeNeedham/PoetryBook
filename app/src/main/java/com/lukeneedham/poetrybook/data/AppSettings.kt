@@ -43,6 +43,24 @@ class AppSettings(context: Context) {
             prefs.edit().putLong(KEY_LAST_BACKUP, value).apply()
         }
 
+    /**
+     * The ids of poems the user deleted forever and the backup hasn't dropped yet. The backup keeps every poem the
+     * app no longer has, unless it is in here: that is what tells a poem deleted on purpose from one that was lost.
+     */
+    val deletedForever: Set<String>
+        @Synchronized get() = prefs.getStringSet(KEY_DELETED_FOREVER, null)?.toSet().orEmpty()
+
+    @Synchronized
+    fun addDeletedForever(id: String) {
+        prefs.edit().putStringSet(KEY_DELETED_FOREVER, deletedForever + id).apply()
+    }
+
+    /** Forgets [ids] once the backup has dropped them. */
+    @Synchronized
+    fun removeDeletedForever(ids: Set<String>) {
+        prefs.edit().putStringSet(KEY_DELETED_FOREVER, deletedForever - ids).apply()
+    }
+
     companion object {
         const val MIN_SHELF_COLUMNS = 1
         const val DEFAULT_SHELF_COLUMNS = 2
@@ -52,5 +70,6 @@ class AppSettings(context: Context) {
         private const val KEY_HISTORY_CHANGES = "showHistoryChanges"
         private const val KEY_BACKUP_FOLDER = "backupFolder"
         private const val KEY_LAST_BACKUP = "lastBackupAt"
+        private const val KEY_DELETED_FOREVER = "deletedForever"
     }
 }

@@ -104,7 +104,11 @@ class PoetryRepository(private val context: Context) {
 
     fun restorePoem(id: String) = inBackground { restorePoem(id) }
 
-    fun deletePoemForever(id: String) = inBackground { deletePoemForever(id) }
+    /** Wipes the poem for good. The backup is told it was meant, so that it drops the poem too. */
+    fun deletePoemForever(id: String) = inBackground {
+        deletePoemForever(id)
+        settings.addDeletedForever(id)
+    }
 
     private suspend fun <T> locked(block: suspend () -> T): T = storeLock.withLock { block() }
 
