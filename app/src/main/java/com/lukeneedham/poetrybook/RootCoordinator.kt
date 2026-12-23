@@ -4,6 +4,7 @@ import android.net.Uri
 import com.lukeneedham.poetrybook.data.BackupRepository
 import com.lukeneedham.poetrybook.data.FolderChoice
 import com.lukeneedham.poetrybook.data.FolderStatus
+import com.lukeneedham.poetrybook.data.RestoreOutcome
 import com.lukeneedham.poetrybook.ui.gate.BackupGateState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -46,28 +47,38 @@ class RootCoordinator(private val backup: BackupRepository) {
         }
     }
 
-    /** The user picked [treeUri] as the backup folder. */
+    /** The user picked [treeUri] as the backup folder. It is only used if it is empty or holds just this app's backup. */
     fun chooseFolder(treeUri: Uri) {
         mutableGate.value = BackupGateState.Working
         job?.cancel() // a check that is still running must not undo this
         job = scope.launch {
-            mutableGate.value = when (val choice = backup.choose(treeUri)) {
+            mutableGate.value = when (backup.choose(treeUri)) {
                 FolderChoice.Ready -> BackupGateState.Open
                 FolderChoice.Unusable -> BackupGateState.ChooseFolder(BackupGateState.Reason.Unusable)
-                is FolderChoice.HasBackup -> BackupGateState.OfferRestore(choice.poems)
+                FolderChoice.NotEmpty -> BackupGateState.ChooseFolder(BackupGateState.Reason.NotEmpty)
             }
         }
     }
 
-    /** The user chose to put back the poems of the backup. */
-    fun restore() {
+    /** The user picked [treeUri] as a folder to put the poems of a backup back from. */
+    fun restoreFrom(treeUri: Uri) {
         mutableGate.value = BackupGateState.Working
-        scope.launch {
-            mutableGate.value = if (backup.restorePending()) {
-                BackupGateState.Open
-            } else {
-                BackupGateState.ChooseFolder(BackupGateState.Reason.RestoreFailed)
-            }
-        }
+        job?.cancel()
+        job = scope.launch { mutableGate.value = gateAfter(backup.restoreFrom(treeUri)) }
+    }
+
+    /** The user chose to put back the poems the launch check found in the backup folder. */
+    fun restoreOffered() {
+        mutableGate.value = BackupGateState.Working
+        job?.cancel()
+        job = scope.launch { mutableGate.value = gateAfter(backup.restorePending()) }
+    }
+
+    private fun gateAfter(outcome: RestoreOutcome): BackupGateState = when (outcome) {
+        is RestoreOutcome.Done -> BackupGateState.Open
+        RestoreOutcome.NoBackup -> BackupGateState.ChooseFolder(BackupGateState.Reason.NoBackup)
+        RestoreOutcome.Unusable -> BackupGateState.ChooseFolder(BackupGateState.Reason.Unusable)
+        RestoreOutcome.NotEmpty -> BackupGateState.ChooseFolder(BackupGateState.Reason.NotEmpty)
+        RestoreOutcome.Failed -> BackupGateState.ChooseFolder(BackupGateState.Reason.RestoreFailed)
     }
 }

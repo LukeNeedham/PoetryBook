@@ -46,7 +46,7 @@ A book on the shelf.
 | `id` | TEXT, PK | Random UUID, generated in the app. Not an auto-increment number because ids must be creatable without a round trip, and must never be reused or guessable from order. |
 | `name` | TEXT, NOT NULL | Not unique: two books may share a name. |
 | `color` | INTEGER, NULL | Cover colour as ARGB. NULL means the user never picked one; the UI derives a default from the name, so the default isn't frozen into the data. |
-| `updatedAt` | INTEGER, NOT NULL | When a poem in the book last changed (or the book was made). **Stored on purpose**, a denormalised value: the shelf sorts by it, an import sets it from the files' times, and it must not jump when a poem is binned or restored. Deriving it from `MAX(poem_versions.createdAt)` would be a three-table aggregate per book per shelf refresh and could not represent those cases. |
+| `updatedAt` | INTEGER, NOT NULL | When a poem in the book last changed (or the book was made). **Stored on purpose**, a denormalised value: the shelf sorts by it, a restore sets it from the backup, and it must not jump when a poem is binned or restored. Deriving it from `MAX(poem_versions.createdAt)` would be a three-table aggregate per book per shelf refresh and could not represent those cases. |
 
 ### When a book exists
 A book is a tag, and **it exists only while a poem has its tag**. Nothing deletes a book by hand and there is no book bin:
@@ -54,7 +54,7 @@ A book is a tag, and **it exists only while a poem has its tag**. Nothing delete
   last live poem leaves the book, by being binned or untagged, the book is off the shelf. If that poem is binned it keeps its
   tag, so the book is still in the table, with its name and colour, and **comes back when the poem is restored**.
 - **In the table:** the row is deleted (`BookDao.deleteIfUnused`) when *no poem at all*, live or binned, has the tag any more:
-  after the last poem is untagged, or deleted for good. An import of a folder with no poems makes no book.
+  after the last poem is untagged, or deleted for good.
 - **New tags** are made together with the poem that gets them (`savePoem` / `setBooks` with `newTags`), in one transaction,
   so no book is ever made empty.
 
@@ -105,7 +105,7 @@ Append-only history. A poem's current title and text are those of its newest row
 | Column | Type | Why |
 | --- | --- | --- |
 | `poemId` | TEXT, FK → `poems.id` ON DELETE CASCADE | Deleting a poem for good wipes its history. |
-| `createdAt` | INTEGER | When the edit was saved. Together with `poemId` it is the **primary key**. A timestamp alone would not be unique across poems (an import writes hundreds in the same millisecond), so the key is the pair; the app also keeps one poem's timestamps strictly increasing. |
+| `createdAt` | INTEGER | When the edit was saved. Together with `poemId` it is the **primary key**. A timestamp alone would not be unique across poems (a restore writes hundreds in the same millisecond), so the key is the pair; the app also keeps one poem's timestamps strictly increasing. |
 | `title`, `body` | TEXT, NOT NULL | The poem at that moment. Whole-text snapshots, not diffs: poems are short, snapshots make "show me version X" a single-row read, and a corrupted row can't break later versions. |
 
 The primary key index serves the foreign key, "newest version of a poem" (`MAX(createdAt)`) and

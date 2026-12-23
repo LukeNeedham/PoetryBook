@@ -334,44 +334,4 @@ class PoemStoreTest : DatabaseTestBase() {
         assertEquals(0x112233, shown.color)
         assertEquals(1, shown.poemCount)
     }
-
-    // --- Import ---
-
-    @Test
-    fun `an import adds a book whose poems are in the given order with their file times as first versions`() = test {
-        val id = store.importBook(
-            name = "Old poems",
-            color = 0x445566,
-            imported = listOf(
-                ImportedPoem("First", "one", modifiedAt = 5_000),
-                ImportedPoem("Second", "two", modifiedAt = 0),
-            ),
-            updatedAt = 0,
-        )
-
-        assertEquals(listOf("First", "Second"), titles(id))
-        assertEquals(range(2), pages(id))
-        val firstId = db.poemDao().liveIds(id)[0]
-        val secondId = db.poemDao().liveIds(id)[1]
-        assertEquals(5_000L, store.observeHistory(firstId).first().single().createdAt)
-        // No file time: falls back to now.
-        assertEquals(clock, store.observeHistory(secondId).first().single().createdAt)
-        val book = store.observeBooks().first().single()
-        assertEquals("Old poems", book.name)
-        assertEquals(0x445566, book.color)
-        assertEquals(clock, book.updatedAt)
-    }
-
-    @Test
-    fun `importing poems that share a timestamp does not clash`() = test {
-        val id = store.importBook(
-            name = "Same time",
-            color = null,
-            imported = List(5) { ImportedPoem("P$it", "x", modifiedAt = 7_000) },
-            updatedAt = 0,
-        )
-
-        assertEquals(5, titles(id).size)
-        assertEquals(range(5), pages(id))
-    }
 }

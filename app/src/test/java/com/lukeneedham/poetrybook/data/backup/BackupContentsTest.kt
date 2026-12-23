@@ -99,4 +99,33 @@ class BackupContentsTest : DatabaseTestBase() {
         assertEquals(setOf(OtherBookId), store.bookIdsOf("p1"))
         assertEquals("Lost", store.poem("p1")!!.title)
     }
+
+    @Test
+    fun `restoring newer text of a poem the app has adds it as the newest version and keeps the history`() = test {
+        val book = newBook("Weather")
+        val poem = write(book, "Rain", "wet")
+        val older = store.backupContents().poems.single()
+        val newer = older.copy(title = "Rain II", body = "wetter", modifiedAt = older.modifiedAt + 5_000)
+
+        val restored = store.restoreFromBackup(emptyList(), listOf(newer))
+
+        assertEquals(1, restored)
+        assertEquals("wetter", store.poem(poem.id)!!.body)
+        assertEquals(listOf("Rain II", "Rain"), store.observeHistory(poem.id).first().map { it.title })
+        assertEquals(setOf(book), store.bookIdsOf(poem.id))
+    }
+
+    @Test
+    fun `restoring older text of a poem the app has changes nothing`() = test {
+        val book = newBook("Weather")
+        val poem = write(book, "Rain", "wet")
+        val current = store.backupContents().poems.single()
+        val older = current.copy(body = "dry", modifiedAt = current.modifiedAt - 500)
+
+        val restored = store.restoreFromBackup(emptyList(), listOf(older))
+
+        assertEquals(0, restored)
+        assertEquals("wet", store.poem(poem.id)!!.body)
+        assertEquals(1, store.observeHistory(poem.id).first().size)
+    }
 }

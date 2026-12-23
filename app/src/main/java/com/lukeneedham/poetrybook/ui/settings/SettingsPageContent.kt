@@ -22,6 +22,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,30 +34,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.lukeneedham.poetrybook.R
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
 import com.lukeneedham.poetrybook.data.BackupState
-import com.lukeneedham.poetrybook.data.ImportResult
 import java.text.DateFormat
 import java.util.Date
 
-internal sealed interface ImportState {
-    data object Idle : ImportState
-    data object Running : ImportState
-    data object Failed : ImportState
-    data class Done(val result: ImportResult) : ImportState
-}
-
 @Composable
 internal fun SettingsPageContent(
-    importState: ImportState,
+    notice: BackupNotice,
     backupState: BackupState,
     onChooseBackupFolder: () -> Unit,
     onBackUpNow: () -> Unit,
-    onChooseFolder: () -> Unit,
+    onRestoreFromBackup: () -> Unit,
     onBack: () -> Unit,
     onOpenBin: () -> Unit,
     modifier: Modifier = Modifier,
@@ -168,41 +162,32 @@ internal fun SettingsPageContent(
                 Text(stringResource(R.string.backup_now))
             }
 
-            Text(
-                text = stringResource(R.string.import_title),
-                style = TextStyle(fontFamily = AppTheme.current.typefaces.title, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp),
-                modifier = Modifier.padding(start = 8.dp, top = 24.dp),
-            )
-            Text(
-                text = stringResource(R.string.import_description),
-                style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
-                color = AppTheme.current.colors.text.secondary,
-                modifier = Modifier.padding(start = 8.dp, top = 4.dp),
-            )
-            Button(
-                onClick = onChooseFolder,
-                enabled = importState != ImportState.Running,
+            OutlinedButton(
+                onClick = onRestoreFromBackup,
+                enabled = !backupState.running,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 8.dp, top = 16.dp),
+                    .padding(start = 8.dp, top = 8.dp),
             ) {
-                Text(stringResource(R.string.import_choose_folder))
+                Text(stringResource(R.string.backup_restore))
             }
 
-            val status = when (val state = importState) {
-                ImportState.Idle -> null
-                ImportState.Running -> stringResource(R.string.importing)
-                ImportState.Failed -> stringResource(R.string.import_failed)
-                is ImportState.Done -> stringResource(R.string.import_done, state.result.books, state.result.poems)
+            val noticeText = when (notice) {
+                BackupNotice.None -> null
+                BackupNotice.NotEmpty -> stringResource(R.string.backup_notice_not_empty)
+                BackupNotice.Unusable -> stringResource(R.string.backup_notice_unusable)
+                BackupNotice.NoBackup -> stringResource(R.string.backup_notice_no_backup)
+                BackupNotice.Failed -> stringResource(R.string.backup_notice_failed)
+                is BackupNotice.Restored -> pluralStringResource(R.plurals.backup_notice_restored, notice.poems, notice.poems)
             }
-            if (status != null) {
+            if (noticeText != null) {
                 Text(
-                    text = status,
+                    text = noticeText,
                     style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
-                    color = if (importState == ImportState.Failed) {
-                        AppTheme.current.colors.status.failed
-                    } else {
+                    color = if (notice is BackupNotice.Restored) {
                         AppTheme.current.colors.text.secondary
+                    } else {
+                        AppTheme.current.colors.status.failed
                     },
                     modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 24.dp),
                 )
@@ -216,11 +201,11 @@ internal fun SettingsPageContent(
 private fun Preview() {
     AppTheme {
         SettingsPageContent(
-            importState = ImportState.Done(ImportResult(books = 3, poems = 42)),
+            notice = BackupNotice.Restored(poems = 42),
             backupState = BackupState(folderName = "PoetryBook Backup", hasFolder = true, lastBackupAt = 1_767_225_600_000L),
             onChooseBackupFolder = {},
             onBackUpNow = {},
-            onChooseFolder = {},
+            onRestoreFromBackup = {},
             onBack = {},
             onOpenBin = {},
         )

@@ -11,7 +11,7 @@ sealed interface BackupGateState {
     /** The user has to pick a backup folder, for this [reason]. */
     data class ChooseFolder(val reason: Reason) : BackupGateState
 
-    /** The folder holds a backup with [poems] poems the app doesn't have: restore them or pick another folder. */
+    /** The library is empty and the backup folder holds [poems] poems: put them back, or pick another folder. */
     data class OfferRestore(val poems: Int) : BackupGateState
 
     /** A folder is being looked at, or poems are being restored. */
@@ -26,6 +26,12 @@ sealed interface BackupGateState {
 
         /** The folder just picked can't be written to. */
         Unusable,
+
+        /** The folder just picked has things in it that a backup could overwrite: it must be empty, or only a backup the app is not behind. */
+        NotEmpty,
+
+        /** The folder picked to restore from has no backup of this app. */
+        NoBackup,
 
         /** Poems couldn't be restored from the folder. */
         RestoreFailed,

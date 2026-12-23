@@ -22,12 +22,24 @@ poetrybook-backup.json           the manifest: everything else
   SHA-256 of the text, time of the last save, `deletedAt` for a poem in the bin, and the ids of its tags). History, notes
   and page order are not backed up. Poems in the bin are.
 
+## Choosing a folder never imports (`BackupFolderCheck`)
+
+Choosing the backup folder and putting poems back are two separate things. **Choosing never reads poems out of the folder**, and it
+refuses any folder that writing a backup over could hurt. A folder is accepted only if it is
+
+- **empty** (hidden entries such as `.nomedia` don't count), or
+- holds **only a backup of this app**, and nothing in it is newer than what the app has: every file is the manifest or a poem file the manifest
+  lists, and every such poem is in the app with the same text or newer text.
+
+Anything else (other files, a manifest that can't be read, a poem the app doesn't have or has older text of) is refused with a message that says
+to choose an empty folder or use *Restore from a backup*.
+
 ## When it is written (`BackupRepository`, `BackupWriter`)
 
 About 3 seconds after the last change to a book or poem (`PoetryRepository.writes`), once when the app starts, when a folder is chosen and
 when the user taps *Back up now* in Settings. Only poems whose file name or text hash changed are written. The manifest is written last, and a
 file of the format `Title [id].txt` that is no longer in the manifest is deleted after it, so a backup cut short leaves
-the earlier manifest next to complete files. Nothing else in the folder is ever deleted.
+the earlier manifest next to complete files. Because the folder is checked when it is chosen, that only ever touches files of this backup.
 
 **A backup with poems is never replaced by an empty library.** If the database were emptied by accident, the writer throws instead, so the
 backup is what survives.
@@ -37,12 +49,18 @@ backup is what survives.
 `Root` draws the gate over the navigation until the folder is usable. It takes every touch, and the back button closes the app. It checks
 when the app is opened and on every resume (coming back from another app, or from beside another window), because the folder can be deleted while the app is open:
 
-- no folder chosen, or the chosen folder is **certainly gone** (access taken away, or the folder no longer exists): the user must pick a folder.
+- no folder chosen, or the chosen folder is **certainly gone** (the provider no longer knows it, access was taken away, or it can't be written to): the user must pick a folder.
 - a folder that merely doesn't answer (an offline cloud folder) is **not** a reason to lock anyone out: the backup just fails and Settings says so.
-- the library is empty but the folder holds a backup: the user is offered to put the poems back.
+- the library is empty but the backup folder holds poems: the user is offered to put them back (a button, never automatic).
+
+The gate has two ways forward: *Choose backup folder* (an empty or safe folder, see above) and *Restore from a backup*.
 
 ## Restore (`BackupReader`, `PoemStore.restoreFromBackup`)
 
-When a folder with a backup that has poems the app doesn't (by id) is picked, the poems are put back before the folder is used, because
-writing over it would delete the only copy. The gate asks first; Settings does it without asking. Poems already in the app are left alone;
-poems come back in the order they were last saved, as the last page of each of their books.
+*Restore from a backup*, on the gate and in Settings, is the one explicit way to put poems back. The user picks the folder that holds the
+backup; its poems are put back, and then it becomes the backup folder (if it also holds other things it can't, and the user is told).
+Poems the app doesn't have come back with their tags and books, as the last page of each book, in the order they were last saved, binned
+ones in the bin. A poem the app already has keeps everything it has, and the backup's text is added to its history as its newest version
+if that is newer. Nothing is deleted. After a restore the folder holds nothing the app is behind, so it passes the check above.
+
+There is no import of plain text folders: the app has one way in, a restore of its own backup.

@@ -35,14 +35,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.lukeneedham.poetrybook.R
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
-import com.lukeneedham.poetrybook.data.ImportResult
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Settings: the bin of deleted poems, the backup folder, and a one-off import of poems from a folder.
- *
- * Importing copies the books and poems in the picked folder into the app. The folder isn't kept.
+ * Settings: the bin of deleted poems, the backup folder, and putting poems back from a backup.
  *
  * @param onOpenDebug opens the debug page. Null (the default) hides the entry, so release builds
  * show none.
@@ -56,21 +53,20 @@ fun SettingsPage(
 ) {
     val viewModel = koinViewModel<SettingsViewModel>()
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) viewModel.importDirectory(uri)
+    val restorePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) viewModel.restoreFromBackup(uri)
     }
-
     val backupPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) viewModel.chooseBackupFolder(uri)
     }
     val backupState by viewModel.backupState.collectAsStateWithLifecycle()
 
     SettingsPageContent(
-        importState = viewModel.importState,
+        notice = viewModel.notice,
         backupState = backupState,
         onChooseBackupFolder = { backupPicker.launch(null) },
         onBackUpNow = viewModel::backUpNow,
-        onChooseFolder = { picker.launch(null) },
+        onRestoreFromBackup = { restorePicker.launch(null) },
         onBack = onBack,
         onOpenBin = onOpenBin,
         modifier = modifier,

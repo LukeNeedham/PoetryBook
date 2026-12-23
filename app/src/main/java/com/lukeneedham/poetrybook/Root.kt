@@ -36,6 +36,9 @@ fun Root() {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) coordinator.chooseFolder(uri)
     }
+    val restorePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) coordinator.restoreFrom(uri)
+    }
     // At launch, and on every resume: the folder can be deleted while the app is in the background or beside another window.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { coordinator.check() }
 
@@ -46,7 +49,8 @@ fun Root() {
                 BackupFolderGate(
                     state = gate,
                     onChooseFolder = { picker.launch(null) },
-                    onRestore = coordinator::restore,
+                    onRestoreFromFolder = { restorePicker.launch(null) },
+                    onRestoreOffered = coordinator::restoreOffered,
                 )
                 val activity = LocalActivity.current
                 // Composed after the navigation, so it takes the back button from it.

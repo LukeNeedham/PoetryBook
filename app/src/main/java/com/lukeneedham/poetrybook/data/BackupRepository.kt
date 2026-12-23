@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import com.lukeneedham.common.logger.Logger
 import com.lukeneedham.poetrybook.data.backup.BackupFolder
+import com.lukeneedham.poetrybook.data.backup.BackupFolderCheck
 import com.lukeneedham.poetrybook.data.backup.BackupReader
 import com.lukeneedham.poetrybook.data.backup.FolderState
 import com.lukeneedham.poetrybook.data.backup.BackupWriter
@@ -45,8 +46,26 @@ sealed interface FolderChoice {
     /** The app can't write to it. */
     data object Unusable : FolderChoice
 
-    /** It holds a backup with [poems] poems the app doesn't have. Nothing was changed; see [BackupRepository.restorePending]. */
-    data class HasBackup(val poems: Int) : FolderChoice
+    /** It holds something that a backup could overwrite or mix up with, so it can't be the backup folder. */
+    data object NotEmpty : FolderChoice
+}
+
+/** What came of putting the poems of a backup folder back. */
+sealed interface RestoreOutcome {
+    /** [poems] poems were put back (new ones, and newer text of ones the app had), and the folder is now the backup folder. */
+    data class Done(val poems: Int) : RestoreOutcome
+
+    /** The folder has no backup of this app. */
+    data object NoBackup : RestoreOutcome
+
+    /** The app can't read or write the folder. */
+    data object Unusable : RestoreOutcome
+
+    /** The poems were put back, but the folder holds other things too, so it can't be the backup folder. */
+    data object NotEmpty : RestoreOutcome
+
+    /** Something went wrong. */
+    data object Failed : RestoreOutcome
 }
 
 /**
@@ -55,6 +74,10 @@ sealed interface FolderChoice {
  *
  * A backup is made a few seconds after the last change to the books or poems, once when the app
  * starts, and when the user asks. Edits only happen while the app runs, so nothing runs in between.
+ *
+ * Choosing a folder and restoring from one are separate: [choose] never reads poems out of the folder,
+ * and refuses any folder that writing a backup over could hurt (see [BackupFolderCheck]); [restoreFrom]
+ * is the one explicit way to put poems back.
  */
 class BackupRepository(private val context: Context, private val poetry: PoetryRepository) {
     private val settings = poetry.settings
@@ -76,31 +99,52 @@ class BackupRepository(private val context: Context, private val poetry: PoetryR
     }
 
     /**
-     * Looks at the folder the user picked. If it can't be written to, that is [FolderChoice.Unusable].
-     * If it holds a backup with poems the app doesn't have, nothing is changed yet and it is
-     * [FolderChoice.HasBackup]: the caller then asks the user, and calls [restorePending]. Otherwise it
-     * becomes the backup folder, access to it is kept across restarts, and it is backed up into now.
-     *
-     * Such a folder must not just be written over: the backup is the only copy of those poems.
+     * Makes [treeUri] the backup folder if that is safe: it can be written to, and it is either empty or
+     * holds only a backup of this app that the app is not behind. Access to it is kept across restarts and
+     * a backup is made into it now. Nothing is read out of it into the app.
      */
     suspend fun choose(treeUri: Uri): FolderChoice {
-        runCatching {
-            context.contentResolver.takePersistableUriPermission(
-                treeUri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-            )
-        }.onFailure { Logger.w("Could not keep access to the backup folder: ${it.message}") }
-        val missing = withContext(Dispatchers.IO) {
+        takeAccess(treeUri)
+        val verdict = withContext(Dispatchers.IO) {
             val folder = BackupFolder(context, treeUri)
             if (folder.state() != FolderState.Usable) return@withContext null
-            countMissing(folder)
+            try {
+                verdictOf(folder)
+            } catch (e: IOException) {
+                Logger.w("The backup folder can't be read: ${e.message}")
+                null
+            }
         } ?: return FolderChoice.Unusable
-        if (missing > 0) {
-            pendingUri = treeUri
-            return FolderChoice.HasBackup(missing)
-        }
+        if (verdict == BackupFolderCheck.Verdict.NotEmpty) return FolderChoice.NotEmpty
         pendingUri = null
         return if (use(treeUri)) FolderChoice.Ready else FolderChoice.Unusable
+    }
+
+    /**
+     * Puts the poems of the backup in [treeUri] back, and then makes it the backup folder. Poems the app
+     * doesn't have come back with their tags and books; a poem the app has gets the backup's text as a
+     * new version if that is newer; nothing else of the app is changed or deleted.
+     */
+    suspend fun restoreFrom(treeUri: Uri): RestoreOutcome {
+        takeAccess(treeUri)
+        val outcome = withContext(Dispatchers.IO) {
+            val folder = BackupFolder(context, treeUri)
+            if (folder.state() != FolderState.Usable) return@withContext RestoreOutcome.Unusable
+            try {
+                val reader = BackupReader(folder)
+                val manifest = reader.manifest() ?: return@withContext RestoreOutcome.NoBackup
+                val restored = poetry.restoreBackup(manifest.books, reader.poems(manifest) { true })
+                    ?: return@withContext RestoreOutcome.Failed
+                Logger.i("Restored $restored poems from the backup")
+                if (verdictOf(folder) == BackupFolderCheck.Verdict.NotEmpty) RestoreOutcome.NotEmpty else RestoreOutcome.Done(restored)
+            } catch (e: Exception) {
+                Logger.e("Restore failed: ${e.message}")
+                RestoreOutcome.Failed
+            }
+        }
+        if (outcome !is RestoreOutcome.Done) return outcome
+        pendingUri = null
+        return if (use(treeUri)) outcome else RestoreOutcome.Failed
     }
 
     /**
@@ -119,26 +163,23 @@ class BackupRepository(private val context: Context, private val poetry: PoetryR
         return count
     }
 
-    /** Puts back the poems of the backup that [choose] or [restorableAtLaunch] found, and makes its folder the backup folder. Returns whether it worked. */
-    suspend fun restorePending(): Boolean {
-        val uri = pendingUri ?: return false
-        val restored = withContext(Dispatchers.IO) {
-            try {
-                val reader = BackupReader(BackupFolder(context, uri))
-                val manifest = reader.manifest() ?: return@withContext null
-                val have = poetry.poemIds()
-                val poems = reader.poems(manifest) { it.id !in have }
-                poetry.restoreBackup(manifest.books, poems)
-            } catch (e: Exception) {
-                Logger.e("Restore failed: ${e.message}")
-                null
-            }
-        }
-        if (restored == null) return false
-        Logger.i("Restored $restored poems from the backup")
-        pendingUri = null
-        return use(uri)
+    /** Puts back the poems of the folder [restorableAtLaunch] found. */
+    suspend fun restorePending(): RestoreOutcome {
+        val uri = pendingUri ?: return RestoreOutcome.Failed
+        return restoreFrom(uri)
     }
+
+    private fun takeAccess(treeUri: Uri) {
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                treeUri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        }.onFailure { Logger.w("Could not keep access to the backup folder: ${it.message}") }
+    }
+
+    private suspend fun verdictOf(folder: BackupFolder): BackupFolderCheck.Verdict =
+        BackupFolderCheck.verdict(folder.list().map { it.name }, BackupReader(folder).manifest(), poetry.backupContents().poems)
 
     /** How many poems the backup in [folder] has that the app doesn't. */
     private suspend fun countMissing(folder: BackupFolder): Int = try {
@@ -152,9 +193,14 @@ class BackupRepository(private val context: Context, private val poetry: PoetryR
         0
     }
 
+    /** Makes [treeUri] the backup folder and backs up into it. If that fails the folder it was before is kept. */
     private suspend fun use(treeUri: Uri): Boolean {
+        val previous = settings.backupFolderUri
         settings.backupFolderUri = treeUri.toString()
-        return backUp()
+        if (backUp()) return true
+        settings.backupFolderUri = previous
+        refreshState()
+        return false
     }
 
     /**

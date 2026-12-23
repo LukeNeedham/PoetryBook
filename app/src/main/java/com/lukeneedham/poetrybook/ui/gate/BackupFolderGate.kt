@@ -36,7 +36,8 @@ import com.lukeneedham.poetrybook.ui.theme.AppTheme
 fun BackupFolderGate(
     state: BackupGateState,
     onChooseFolder: () -> Unit,
-    onRestore: () -> Unit,
+    onRestoreFromFolder: () -> Unit,
+    onRestoreOffered: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (state == BackupGateState.Open) return
@@ -67,7 +68,7 @@ fun BackupFolderGate(
                         message = pluralStringResource(R.plurals.gate_restore_message, state.poems, state.poems),
                         isError = false,
                     )
-                    Button(onClick = onRestore, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = onRestoreOffered, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.gate_restore))
                     }
                     OutlinedButton(onClick = onChooseFolder, modifier = Modifier.fillMaxWidth()) {
@@ -82,6 +83,8 @@ fun BackupFolderGate(
                                 BackupGateState.Reason.NotChosen -> R.string.gate_message_not_chosen
                                 BackupGateState.Reason.Lost -> R.string.gate_message_lost
                                 BackupGateState.Reason.Unusable -> R.string.gate_message_unusable
+                                BackupGateState.Reason.NotEmpty -> R.string.gate_message_not_empty
+                                BackupGateState.Reason.NoBackup -> R.string.gate_message_no_backup
                                 BackupGateState.Reason.RestoreFailed -> R.string.gate_message_restore_failed
                             },
                         ),
@@ -89,6 +92,9 @@ fun BackupFolderGate(
                     )
                     Button(onClick = onChooseFolder, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.gate_choose_folder))
+                    }
+                    OutlinedButton(onClick = onRestoreFromFolder, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.gate_restore_from_folder))
                     }
                 }
                 BackupGateState.Checking, BackupGateState.Open -> Unit
@@ -120,7 +126,8 @@ private fun Preview() {
         BackupFolderGate(
             state = BackupGateState.ChooseFolder(BackupGateState.Reason.NotChosen),
             onChooseFolder = {},
-            onRestore = {},
+            onRestoreFromFolder = {},
+            onRestoreOffered = {},
         )
     }
 }
@@ -132,7 +139,21 @@ private fun PreviewLost() {
         BackupFolderGate(
             state = BackupGateState.ChooseFolder(BackupGateState.Reason.Lost),
             onChooseFolder = {},
-            onRestore = {},
+            onRestoreFromFolder = {},
+            onRestoreOffered = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, heightDp = 640)
+@Composable
+private fun PreviewNotEmpty() {
+    AppTheme {
+        BackupFolderGate(
+            state = BackupGateState.ChooseFolder(BackupGateState.Reason.NotEmpty),
+            onChooseFolder = {},
+            onRestoreFromFolder = {},
+            onRestoreOffered = {},
         )
     }
 }
@@ -144,7 +165,8 @@ private fun PreviewOfferRestore() {
         BackupFolderGate(
             state = BackupGateState.OfferRestore(poems = 42),
             onChooseFolder = {},
-            onRestore = {},
+            onRestoreFromFolder = {},
+            onRestoreOffered = {},
         )
     }
 }
@@ -156,7 +178,8 @@ private fun PreviewWorking() {
         BackupFolderGate(
             state = BackupGateState.Working,
             onChooseFolder = {},
-            onRestore = {},
+            onRestoreFromFolder = {},
+            onRestoreOffered = {},
         )
     }
 }
