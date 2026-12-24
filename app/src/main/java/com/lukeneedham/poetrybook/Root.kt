@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lukeneedham.common.ui.ProvideDebugSettings
+import com.lukeneedham.common.ui.DebugRoot
 import com.lukeneedham.poetrybook.navigation.AppNavigation
 import com.lukeneedham.poetrybook.ui.gate.BackupFolderGate
 import com.lukeneedham.poetrybook.ui.gate.BackupGateState
@@ -22,7 +22,7 @@ import org.koin.compose.koinInject
 
 /**
  * The one composable [MainActivity] calls: everything the UI sits in, then the navigation. Keep it wrapped in
- * [ProvideDebugSettings] even if no screen reads a setting yet, so a setting added to the library later reaches every
+ * [DebugRoot] even if no screen reads a setting yet, so a setting added to the library later reaches every
  * screen.
  *
  * Over the navigation sits the backup gate, which is there until a usable backup folder is chosen. It is drawn over the
@@ -45,7 +45,7 @@ fun Root() {
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { coordinator.stopped() }
 
     AppTheme {
-        ProvideDebugSettings(theme = AppTheme.current.toDebugTheme()) {
+        DebugRoot(theme = AppTheme.current.toDebugTheme()) {
             Box(Modifier.fillMaxSize()) {
                 AppNavigation()
                 BackupFolderGate(
