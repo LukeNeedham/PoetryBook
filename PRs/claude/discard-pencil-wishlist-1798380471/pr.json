@@ -1,0 +1,9 @@
+{
+  "type": "llm",
+  "session": "https://claude.ai/code/session_011Hqj27QfahiRsTreJJEnhg",
+  "description": "Discards the wishlist item `wishlist/new-poem-button-becomes-a-semi.md` (make the New poem button a semi-realistic pencil lying among the books instead of the outlined book).\n\nThe item was **discarded, not implemented**: an attempt (PR #128) was closed without merging, so the shelf is unchanged. Only the wishlist file is removed.",
+  "testing": [
+    "Open the shelf and check that the first tile is still the outlined New poem book."
+  ],
+  "demos": []
+}
