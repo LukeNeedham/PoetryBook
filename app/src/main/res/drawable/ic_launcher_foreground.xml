@@ -3,7 +3,20 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Left page of an open book. -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M30,34 L52,38 L52,76 L30,72 Z M56,38 L78,34 L78,72 L56,76 Z" />
+        android:fillColor="#FFF3D6"
+        android:pathData="M25,38 Q39,34 53,40 L53,73 Q39,67 25,71 Z" />
+    <!-- Right page. -->
+    <path
+        android:fillColor="#F3E1B5"
+        android:pathData="M55,40 Q69,34 83,38 L83,71 Q69,67 55,73 Z" />
+    <!-- Lines of verse. -->
+    <path
+        android:fillColor="#7A2E3B"
+        android:pathData="M31,46 L47,48.5 L47,50 L31,47.5 Z M31,53 L47,55.5 L47,57 L31,54.5 Z M31,60 L42,61.8 L42,63.3 L31,61.5 Z M61,48.5 L77,46 L77,47.5 L61,50 Z M61,55.5 L77,53 L77,54.5 L61,57 Z M61,62.5 L72,61 L72,62.5 L61,64 Z" />
+    <!-- Bookmark ribbon. -->
+    <path
+        android:fillColor="#E8B83C"
+        android:pathData="M72,36 L78,35 L78,52 L75,49 L72,52 Z" />
 </vector>

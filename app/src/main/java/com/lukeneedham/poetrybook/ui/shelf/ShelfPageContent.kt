@@ -410,24 +410,10 @@ private fun newBookLabelStyle(): TextStyle =
 
 @Composable
 private fun NewPoemTile(onClick: () -> Unit) {
-    val colors = AppTheme.current.colors
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(BookAspectRatio)
-                .border(2.dp, colors.paper.faintText.copy(alpha = 0.5f), CoverShape)
-                .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            val scale = coverScale(maxWidth)
-            Text(
-                text = stringResource(R.string.new_poem),
-                style = newBookLabelStyle().scaledBy(scale),
-                modifier = Modifier.padding(NewBookLabelPadding * scale),
-            )
-        }
-    }
+    NewPoemPencil(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().aspectRatio(BookAspectRatio),
+    )
 }
 
 /**

@@ -1,0 +1,13 @@
+{
+  "type": "llm",
+  "session": "https://claude.ai/code/session_011Hqj27QfahiRsTreJJEnhg",
+  "description": "The *New poem* button on the shelf is no longer an empty outlined book. It is now a semi-realistic pencil (eraser, metal ferrule, yellow hexagonal body, sharpened wood and graphite point, with a soft shadow) lying across the first cell of the shelf, among the books.\n\n- New `NewPoemPencil` composable, drawn on a canvas, with three previews.\n- `NewPoemTile` in `ShelfPageContent` now just places it; it keeps the \"New poem\" content description for accessibility.\n- The app had the template's placeholder launcher icon, so it gets its own: a cream open book with lines of verse and a gold bookmark on burgundy.\n- The wishlist item `wishlist/new-poem-button-becomes-a-semi.md` is implemented and deleted.\n\nThe Kotlin was not compiled here, so the build on CI is the test.",
+  "testing": [
+    "Open the shelf and check that the first item among the books is a pencil lying at an angle, not an outlined book.",
+    "Tap the pencil and check that the new poem page opens.",
+    "Pinch to change the number of columns and check that the pencil scales with the books and stays inside its cell.",
+    "Switch to dark theme and check that the pencil is still clearly visible.",
+    "Look at the launcher icon and check that it is an open book on a burgundy background."
+  ],
+  "demos": []
+}
