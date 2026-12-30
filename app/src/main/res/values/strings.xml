@@ -20,6 +20,7 @@
     <string name="save">Save</string>
     <string name="search">Search</string>
     <string name="search_hint">Search poems</string>
+    <string name="search_hint_collected">Search collected poems</string>
     <string name="search_no_results">No poems match.</string>
     <string name="delete">Delete</string>
     <string name="cancel">Cancel</string>
@@ -67,6 +68,10 @@
     <string name="notepad_hint">Ideas, rhymes, metaphors…</string>
 
     <string name="bookshelf">Bookshelf</string>
+    <string name="shelf_personal">Personal</string>
+    <string name="shelf_collected">Collected</string>
+    <string name="author_placeholder">Author (leave empty if unknown)</string>
+    <string name="author_line">— %1$s</string>
     <string name="new_poem">New poem</string>
     <string name="book_name">Book name</string>
     <string name="new_book_failed">Something went wrong. Please try again.</string>
@@ -126,6 +131,7 @@
     <string name="bin_poems">Poems</string>
     <string name="bin_empty">Nothing in the bin.</string>
     <string name="bin_poem_from">From %1$s</string>
+    <string name="delete_forever_collected_poem_message">This wipes the poem and its notes. It can\'t be undone.</string>
     <string name="restore">Restore</string>
     <string name="delete_forever">Delete forever</string>
     <string name="delete_forever_poem_message">This wipes the poem and all of its history and notes. It can\'t be undone.</string>

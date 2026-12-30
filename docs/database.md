@@ -1,6 +1,6 @@
 # Database
 
-PoetryBook stores everything in one Room (SQLite) database, `poetrybook.db`, version 2.
+PoetryBook stores everything in one Room (SQLite) database, `poetrybook.db`, version 3.
 Entities are in `data/db/Entities.kt`, queries in `data/db/Daos.kt`, and every multi-step operation
 in `data/PoemStore.kt` (each of those is one transaction).
 
@@ -17,11 +17,14 @@ erDiagram
         TEXT name
         INTEGER color "ARGB, NULL = not chosen"
         INTEGER updatedAt "epoch ms"
+        TEXT shelf "Personal or Collected"
     }
     poems {
         TEXT id PK "random UUID"
         TEXT notes "the notepad, shared by all versions"
         INTEGER deletedAt "NULL = live, else in the bin since"
+        TEXT shelf "Personal or Collected"
+        TEXT author "empty = unknown, or a personal poem"
     }
     poem_books {
         TEXT poemId PK, FK
@@ -36,6 +39,16 @@ erDiagram
     }
 ```
 
+## Two shelves
+
+Every book and every poem is on one shelf, `Personal` (poems the user wrote) or `Collected` (other people's), in its `shelf`
+column. It is set when the row is made and never changed. Which shelf a poem is on is **not** derived from `author`, so a
+collected poem with an unknown author is never taken for the user's. A poem only has tags of its own shelf (`PoemStore` keeps
+this), so two books called "Love", one on each shelf, are unrelated rows. A stored name the build doesn't know counts as `Personal`.
+
+A collected poem has **no history**: it has exactly one `poem_versions` row, which an edit overwrites, giving it the time of
+the edit (also when only the author changed).
+
 ## Tables
 
 ### `books`
@@ -46,6 +59,7 @@ A book on the shelf.
 | `id` | TEXT, PK | Random UUID, generated in the app. Not an auto-increment number because ids must be creatable without a round trip, and must never be reused or guessable from order. |
 | `name` | TEXT, NOT NULL | Not unique: two books may share a name. |
 | `color` | INTEGER, NULL | Cover colour as ARGB. NULL means the user never picked one; the UI derives a default from the name, so the default isn't frozen into the data. |
+| `shelf` | TEXT, NOT NULL, default `'Personal'` | The shelf, see [Two shelves](#two-shelves). |
 | `updatedAt` | INTEGER, NOT NULL | When a poem in the book last changed (or the book was made). **Stored on purpose**, a denormalised value: the shelf sorts by it, a restore sets it from the backup, and it must not jump when a poem is binned or restored. Deriving it from `MAX(poem_versions.createdAt)` would be a three-table aggregate per book per shelf refresh and could not represent those cases. |
 
 ### When a book exists
@@ -59,7 +73,7 @@ A book is a tag, and **it exists only while a poem has its tag**. Nothing delete
   so no book is ever made empty.
 
 ### The book Other
-One book is special: id `other`, name `Other`. **A poem is never without a tag**: a poem with no other tag is in Other,
+One book of each shelf is special: name `Other`, id `other` on the personal shelf and `other-collected` on the collected one. **A poem is never without a tag**: a poem with no other tag is in Other,
 and it leaves Other as soon as it gets another tag (`PoemStore.keepOtherTagRight`, run after every change of a poem's
 tags). The row is made by the first poem that needs it and is never deleted, even when it has no poem. The shelf shows it on the
 same rule as every book. Nothing chooses it: the tag chooser doesn't offer it.
@@ -73,6 +87,8 @@ belongs to no book of its own: its books are its tags, in `poem_books`, and it a
 | `id` | TEXT, PK | Random UUID. |
 | `notes` | TEXT, NOT NULL, default `''` | The notepad. One per poem, shared by all its versions (so ideas can be carried between versions), hence a plain one-to-one column here, and not part of `poem_versions`. |
 | `deletedAt` | INTEGER, NULL | Soft delete, as in `books`. |
+| `shelf` | TEXT, NOT NULL, default `'Personal'` | The shelf, see [Two shelves](#two-shelves). |
+| `author` | TEXT, NOT NULL, default `''` | Who wrote a collected poem; empty if unknown, and always empty for a personal poem. Not versioned. |
 
 ### `poem_books`
 A poem being in a book: the tag. **Many poems to many books**; a book is a tag, so a poem has as many
@@ -100,7 +116,7 @@ moved to their final page. Closing the gap left by a binned poem, or by a poem t
 `parkAfter` then `settleParkedDown`; reordering uses `parkPositions` then `setPosition` for each poem.
 
 ### `poem_versions`
-Append-only history. A poem's current title and text are those of its newest row.
+Append-only history for personal poems (a collected poem has one row, overwritten). A poem's current title and text are those of its newest row.
 
 | Column | Type | Why |
 | --- | --- | --- |
@@ -119,7 +135,7 @@ let the two drift apart. The cost is a lookup of the newest version, which is an
 ## Rules the code keeps
 
 - Every poem has at least one version: a poem row and its first version are inserted in the same transaction.
-- A new version is written only if the title or body differs from the newest one (`isNewVersion`). Versions are never updated or deleted individually.
+- A new version of a personal poem is written only if the title or body differs from the newest one (`isNewVersion`). Its versions are never updated or deleted individually. A collected poem's one version is updated in place.
 - Binning is a soft delete (`deletedAt`), reversible; "delete forever" is a real `DELETE` and cascades.
 - A book is a tag, and exists only while a poem has its tag (see [When a book exists](#when-a-book-exists)). A poem left with no tag goes to the book Other.
 - Binning a poem sets its `position` to NULL in every book it is in and closes the gap in each (park, then settle). Restoring appends: the poem gets the next page of each of its books (the live count). **A restored poem does not get its old pages back**; that was a deliberate simplification, so a binned poem stores no stale page.
@@ -175,6 +191,17 @@ plain backup tables, rebuilds them and copies every row back; `Migration1To2Test
 If a change truly cannot be migrated without losing data (it should be very rare), stop and ask
 the owner. The answer is never to wipe silently; at minimum the user must be shown what will be lost and
 export their poems first.
+
+Version 3 adds the two shelves (`Migration2To3`): `shelf` on `books` and `poems`, and `author` on `poems`. Only columns are
+added, so everything stays, on the personal shelf. `Migration2To3Test` checks that.
+
+## Downgrading (debug builds only)
+
+Debug builds of several branches are installed over each other, so a build can meet a database newer than its code. In a debug
+build, `PoetryDowngrade` first copies the database files aside (`poetrybook.db-v<N>.bak`), then rebuilds every table as the current
+entities describe it, keeping all rows and dropping the columns it doesn't know. A release build registers none of this and
+refuses to open a newer database, which loses nothing. **Change `PoetryDowngrade.tables` with every change of an entity**;
+`Migration2To3Test` compares them with the exported schema.
 
 ## Choices considered and rejected
 - **Keeping a binned poem's old page** (in `position`, or in a second column) so restore could put it back: more state and an extra shift on restore, and the stale value broke uniqueness. Restore-to-the-end is simpler and lets the unique index hold.

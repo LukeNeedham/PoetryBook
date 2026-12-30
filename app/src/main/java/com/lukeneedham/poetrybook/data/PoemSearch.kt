@@ -11,6 +11,7 @@ data class SearchPoem(
     val title: String,
     val body: String,
     val bookColor: Int? = null,
+    val author: String = "",
 )
 
 /**

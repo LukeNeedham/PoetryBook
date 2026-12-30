@@ -17,6 +17,8 @@ android {
         applicationId = "com.lukeneedham.poetrybook"
         minSdk = 26
         targetSdk = 37
+        // Starts the app for the UI tests without its backup folder gate.
+        testInstrumentationRunner = "com.lukeneedham.poetrybook.uitest.PoetryBookTestRunner"
     }
 
     // Debug builds are signed with a key kept in the repo (app/debug.keystore). Without it every
@@ -94,4 +96,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+
+    androidTestImplementation(libs.common.uitest)
+    androidTestImplementation(libs.androidx.test.runner)
 }

@@ -1,5 +1,7 @@
 package com.lukeneedham.poetrybook.ui.shelf
 
+import com.lukeneedham.common.uitag.testTag
+import com.lukeneedham.poetrybook.data.Shelf
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -99,7 +101,8 @@ import com.lukeneedham.poetrybook.data.BookSort
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
 
 /**
- * The bookshelf: every book as a cover. Tap one to read it.
+ * The bookshelf: every book of [shelf] as a cover. Tap one to read it. Tabs along the bottom switch between
+ * the personal and the collected shelf.
  *
  * The first tile is the new poem book: it opens the page to write a new poem, which is in no book
  * until it is given tags there. Books can't be made here; a book is made as a tag of a poem. The
@@ -111,6 +114,8 @@ import com.lukeneedham.poetrybook.ui.theme.AppTheme
  */
 @Composable
 internal fun ShelfPageContent(
+    shelf: Shelf,
+    onShelfChange: (Shelf) -> Unit,
     books: List<Book>,
     sort: BookSort,
     columns: Int,
@@ -127,7 +132,10 @@ internal fun ShelfPageContent(
     // The id of the book being edited, or null.
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var failed by rememberSaveable { mutableStateOf(false) }
-    val gridState = rememberLazyGridState()
+    // Each shelf keeps its own place.
+    val personalGridState = rememberLazyGridState()
+    val collectedGridState = rememberLazyGridState()
+    val gridState = if (shelf == Shelf.Personal) personalGridState else collectedGridState
     val currentColumns = rememberUpdatedState(columns)
     val currentOnColumnsChange = rememberUpdatedState(onColumnsChange)
 
@@ -155,7 +163,7 @@ internal fun ShelfPageContent(
                 color = colors.paper.text,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = onOpenSearch) {
+            IconButton(onClick = onOpenSearch, modifier = Modifier.testTag(ShelfPageTags.search)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_search),
                     contentDescription = stringResource(R.string.search),
@@ -178,10 +186,10 @@ internal fun ShelfPageContent(
             contentPadding = PaddingValues(24.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
-            modifier = Modifier.fillMaxSize().pinchToChangeColumns(currentColumns, currentOnColumnsChange),
+            modifier = Modifier.weight(1f).fillMaxWidth().pinchToChangeColumns(currentColumns, currentOnColumnsChange),
         ) {
             item(key = "new poem") {
-                NewPoemTile(onClick = onNewPoem)
+                NewPoemTile(onClick = onNewPoem, modifier = Modifier.testTag(ShelfPageTags.newPoem))
             }
             items(books, key = { it.id }) { book ->
                 if (editing == book.id) {
@@ -208,6 +216,7 @@ internal fun ShelfPageContent(
                 } else {
                     BookCover(
                         book = book,
+                        modifier = Modifier.testTag(ShelfPageTags.book(book.name)),
                         onClick = { onOpenBook(book) },
                         onEdit = {
                             failed = false
@@ -217,6 +226,17 @@ internal fun ShelfPageContent(
                 }
             }
         }
+        ShelfTabs(
+            selected = shelf,
+            onSelect = {
+                failed = false
+                editing = null
+                onShelfChange(it)
+            },
+            tabModifier = {
+                Modifier.testTag(if (it == Shelf.Personal) ShelfPageTags.personalTab else ShelfPageTags.collectedTab)
+            },
+        )
     }
 }
 
@@ -385,12 +405,12 @@ internal fun BookCoverFace(book: Book, modifier: Modifier = Modifier, showCount:
 }
 
 @Composable
-private fun BookCover(book: Book, onClick: () -> Unit, onEdit: () -> Unit) {
+private fun BookCover(book: Book, onClick: () -> Unit, onEdit: () -> Unit, modifier: Modifier = Modifier) {
     val haptics = LocalHapticFeedback.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         BookCoverFace(
             book = book,
-            modifier = Modifier.combinedClickable(
+            modifier = modifier.combinedClickable(
                 onClick = onClick,
                 onLongClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -409,11 +429,11 @@ private fun newBookLabelStyle(): TextStyle =
     )
 
 @Composable
-private fun NewPoemTile(onClick: () -> Unit) {
+private fun NewPoemTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = AppTheme.current.colors
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
                 .aspectRatio(BookAspectRatio)
                 .border(2.dp, colors.paper.faintText.copy(alpha = 0.5f), CoverShape)
@@ -637,11 +657,34 @@ private fun EditorButton(
 private fun Preview() {
     AppTheme {
         ShelfPageContent(
+            shelf = Shelf.Personal,
+            onShelfChange = {},
             books = listOf(
                 Book("a", "Love poems", 12),
                 Book("b", "Winter", 1),
                 Book("c", "Misc", 0),
             ),
+            sort = BookSort.ALPHABETICAL,
+            columns = 2,
+            onColumnsChange = {},
+            onSortChange = {},
+            onOpenBook = {},
+            onNewPoem = {},
+            onEditBook = { _, _, _, _ -> },
+            onOpenSettings = {},
+            onOpenSearch = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, heightDp = 640)
+@Composable
+private fun PreviewCollectedEmpty() {
+    AppTheme {
+        ShelfPageContent(
+            shelf = Shelf.Collected,
+            onShelfChange = {},
+            books = emptyList(),
             sort = BookSort.ALPHABETICAL,
             columns = 2,
             onColumnsChange = {},

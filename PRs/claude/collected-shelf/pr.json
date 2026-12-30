@@ -1,0 +1,24 @@
+{
+  "type": "llm",
+  "session": "https://claude.ai/code/session_011Hqj27LyKxfmTVZSbjqnNC",
+  "description": "Two bookshelves in one app, **Personal** and **Collected**, for keeping other people's poems apart from your own. Tabs at the bottom of the shelf page switch between them, and the app opens on Personal.\n\n- Each shelf has its own books (tags), its own \"Other\" book, new-poem book and search. A poem only takes tags of its own shelf.\n- Collected poems have an author, which can be left unknown, and no version history: an edit overwrites the text.\n- The notepad is on both shelves. The bin and backup folder are shared, and keep each poem's shelf and author. Older backups restore as Personal.\n- Database version 3 only adds columns (`Migration2To3`), so existing poems and books stay as they are, on Personal. Debug builds also get the downgrade migration the conventions ask for.\n\nThings to know:\n- Sharing a collected poem adds the author under the text.\n- The app now has UI tests. They can't drive the system folder picker, so a `BackupRequirement` binding, which the test runner replaces, turns the backup folder gate off in tests only.\n- `app/schemas/.../3.json` was written by script (this session can't run Gradle); the unit tests in CI check it.",
+  "testing": [
+    "Open the app: check that it opens on the Personal shelf with all your existing books and poems.",
+    "Tap the Collected tab at the bottom: check that the shelf is empty apart from the New poem book.",
+    "On Collected, tap New poem, write a title, an author and some text, add a tag called Love and save: check that the Love book appears on Collected only.",
+    "Open that book and the poem: check that the author shows under the title and there is no history button.",
+    "Tap the pencil, change the text and the author, and finish: check that the changes are kept.",
+    "Tap the pencil on the collected poem, then the tag button: check that only Collected books are offered.",
+    "Write another collected poem with the author left empty and no tag: check that it is in the Collected Other book, with no author line.",
+    "On the Personal tab, tag one of your poems Love: check that it is a separate book from the Collected one.",
+    "Search from each tab: check that only that shelf's poems are found.",
+    "Delete a collected poem, open Settings then Bin: check that it is marked Collected, then restore it and check it returns to the Collected shelf.",
+    "Open one of your own poems and check that its history still lists its versions.",
+    "In Settings tap Back up now, then check that the backup folder holds the text files of both shelves."
+  ],
+  "demos": [
+    "com.lukeneedham.poetrybook.uitest.flows.CollectedShelfFlowTest#keepACollectedPoemApart",
+    "com.lukeneedham.poetrybook.uitest.flows.CollectedShelfFlowTest#readACollectedPoem",
+    "com.lukeneedham.poetrybook.uitest.flows.CollectedShelfFlowTest#searchOneShelfAtATime"
+  ]
+}

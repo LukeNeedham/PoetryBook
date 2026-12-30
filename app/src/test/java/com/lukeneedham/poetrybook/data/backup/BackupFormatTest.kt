@@ -1,5 +1,6 @@
 package com.lukeneedham.poetrybook.data.backup
 
+import com.lukeneedham.poetrybook.data.Shelf
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -76,6 +77,30 @@ class BackupFormatTest {
         assertEquals(listOf("b1"), parsed.poems[0].bookIds)
         assertNull(parsed.poems[0].deletedAt)
         assertEquals(9L, parsed.poems[1].deletedAt)
+    }
+
+    @Test
+    fun `the manifest keeps shelf and author`() {
+        val poem = BackupPoem("p", "Hope", "feathers", 5L, null, listOf("b"), Shelf.Collected, "Emily")
+        val book = BackupBook("b", "Love", null, 3L, Shelf.Collected)
+
+        val parsed = BackupFormat.parseManifest(BackupFormat.manifest(listOf(book), listOf(BackupFormat.entryOf(poem, "f")), 1L))!!
+
+        assertEquals(listOf(book), parsed.books)
+        assertEquals(Shelf.Collected, parsed.poems.single().shelf)
+        assertEquals("Emily", parsed.poems.single().author)
+    }
+
+    @Test
+    fun `a manifest made before there were shelves is all personal`() {
+        val old = """{"format":1,"savedAt":1,"books":[{"id":"b","name":"Love","color":null,"updatedAt":3}],
+            "poems":[{"id":"p","title":"Rain","file":"f","sha256":"x","modifiedAt":5,"deletedAt":null,"tags":["b"]}]}"""
+
+        val parsed = BackupFormat.parseManifest(old)!!
+
+        assertEquals(Shelf.Personal, parsed.books.single().shelf)
+        assertEquals(Shelf.Personal, parsed.poems.single().shelf)
+        assertEquals("", parsed.poems.single().author)
     }
 
     @Test

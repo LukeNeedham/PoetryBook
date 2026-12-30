@@ -19,9 +19,11 @@ poetrybook-backup.previous.json  the manifest before the last backup, as a secon
 - **A poem's id identifies it**, not its title. A text file is named `Title [first 8 characters of the id].txt`, the title made safe for a
   file name (unsafe characters become `_`, at most 60 characters, `Untitled` if empty); if two names would still be
   equal, the whole id is used. The name is for people reading the folder: the manifest says which file is which poem.
-- **The manifest** (`BackupFormat`) holds every book (id, name, colour, updated time) and every poem (id, exact title, file name,
-  SHA-256 of the text, time of the last save, `deletedAt` for a poem in the bin, and the ids of its tags). History, notes
+- **The manifest** (`BackupFormat`) holds every book (id, name, colour, updated time, shelf) and every poem (id, exact title, file name,
+  SHA-256 of the text, time of the last save, `deletedAt` for a poem in the bin, the ids of its tags, its shelf and its author). History, notes
   and page order are not backed up. Poems in the bin are.
+- **Both shelves share the folder.** A manifest written before there were shelves has no `shelf`, and everything in it is restored as
+  personal.
 
 ## Choosing a folder never imports (`BackupFolderCheck`)
 
@@ -74,6 +76,6 @@ The gate has two ways forward: *Choose backup folder* (an empty or safe folder, 
 backup; its poems are put back, and then it becomes the backup folder (if it also holds other things it can't, and the user is told).
 Poems the app doesn't have come back with their tags and books, as the last page of each book, in the order they were last saved, binned
 ones in the bin. A poem the app already has keeps everything it has, and the backup's text is added to its history as its newest version
-if that is newer. Nothing is deleted. After a restore the folder holds nothing the app is behind, so it passes the check above.
+if that is newer (a collected poem, which has no history, has its text and author overwritten instead). Nothing is deleted. After a restore the folder holds nothing the app is behind, so it passes the check above.
 
 There is no import of plain text folders: the app has one way in, a restore of its own backup.

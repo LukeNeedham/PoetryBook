@@ -55,7 +55,8 @@ class BackupWriter(private val storage: BackupStorage) {
                 file != null && (file.size == null || file.size == size)
             when {
                 // The backup has newer text of this poem than the app: keep it.
-                old != null && old.modifiedAt > poem.modifiedAt && old.sha256 != hash && old.file in entries -> {
+                old != null && old.modifiedAt > poem.modifiedAt && (old.sha256 != hash || old.author != poem.author) &&
+                    old.file in entries -> {
                     Logger.w("Backup of poem ${poem.id} is newer than the app's: left as it is")
                     old
                 }

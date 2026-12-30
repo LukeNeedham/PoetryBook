@@ -1,5 +1,8 @@
 package com.lukeneedham.poetrybook.ui.search
 
+import com.lukeneedham.common.uitag.testTag
+import com.lukeneedham.poetrybook.ui.poem.AuthorLine
+import com.lukeneedham.poetrybook.data.Shelf
 import androidx.compose.foundation.background
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
@@ -56,6 +59,7 @@ private val SearchBookWidth = 54.dp
 /** [all] is every poem to search, or null while they are still being read. */
 @Composable
 internal fun SearchPageContent(
+    shelf: Shelf,
     all: List<SearchPoem>?,
     onBack: () -> Unit,
     onOpenPoem: (SearchPoem) -> Unit,
@@ -98,14 +102,16 @@ internal fun SearchPageContent(
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (queryState.text.isEmpty()) {
                             Text(
-                                text = stringResource(R.string.search_hint),
+                                text = stringResource(
+                                    if (shelf == Shelf.Collected) R.string.search_hint_collected else R.string.search_hint,
+                                ),
                                 style = searchStyle.copy(color = colors.paper.faintText),
                             )
                         }
                         inner()
                     }
                 },
-                modifier = Modifier.weight(1f).focusRequester(focusRequester),
+                modifier = Modifier.testTag(SearchPageTags.field).weight(1f).focusRequester(focusRequester),
             )
             if (query.isNotEmpty()) {
                 IconButton(onClick = { queryState.edit { replace(0, length, "") } }) {
@@ -131,18 +137,21 @@ internal fun SearchPageContent(
             items(results.orEmpty(), key = { it.id }) { poem ->
                 Row(
                     Modifier
+                        .testTag(SearchPageTags.result(poem.title))
                         .fillMaxWidth()
                         .clickable { onOpenPoem(poem) }
                         .padding(horizontal = 24.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = poem.title.ifBlank { stringResource(R.string.untitled) },
-                        style = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(fontStyle = if (poem.title.isBlank()) FontStyle.Italic else FontStyle.Normal,
-                        ),
-                        color = if (poem.title.isBlank()) colors.paper.faintText else colors.paper.text,
-                        modifier = Modifier.weight(1f).padding(end = 12.dp),
-                    )
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(
+                            text = poem.title.ifBlank { stringResource(R.string.untitled) },
+                            style = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(fontStyle = if (poem.title.isBlank()) FontStyle.Italic else FontStyle.Normal,
+                            ),
+                            color = if (poem.title.isBlank()) colors.paper.faintText else colors.paper.text,
+                        )
+                        if (poem.author.isNotBlank()) AuthorLine(poem.author)
+                    }
                     // The same cover the bookshelf draws, just narrow: its name and spine scale down with it.
                     // A poem in no book has no cover.
                     if (poem.bookId != null) {
@@ -163,10 +172,24 @@ internal fun SearchPageContent(
 private fun Preview() {
     AppTheme {
         SearchPageContent(
+            shelf = Shelf.Personal,
             all = listOf(
                 SearchPoem("1", "a", "Love poems", "Evening", "The light goes slowly"),
                 SearchPoem("2", "b", "Winter", "First frost", "Silver on the grass"),
             ),
+            onBack = {},
+            onOpenPoem = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, heightDp = 640)
+@Composable
+private fun PreviewCollected() {
+    AppTheme {
+        SearchPageContent(
+            shelf = Shelf.Collected,
+            all = listOf(SearchPoem("1", "a", "Hope", "Hope", "The thing with feathers", author = "Emily Dickinson")),
             onBack = {},
             onOpenPoem = {},
         )

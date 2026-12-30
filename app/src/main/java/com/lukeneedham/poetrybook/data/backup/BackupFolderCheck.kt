@@ -34,7 +34,8 @@ object BackupFolderCheck {
         val onlyOurs = manifest.poems.filter { it.file in visible }.all { saved ->
             val current = inApp[saved.id] ?: return@all false
             current.modifiedAt > saved.modifiedAt ||
-                (current.modifiedAt == saved.modifiedAt && BackupFormat.sha256(current.body) == saved.sha256)
+                (current.modifiedAt == saved.modifiedAt && BackupFormat.sha256(current.body) == saved.sha256 &&
+                    current.author == saved.author)
         }
         return if (onlyOurs) Verdict.Safe else Verdict.NotEmpty
     }

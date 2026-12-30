@@ -1,10 +1,17 @@
 package com.lukeneedham.poetrybook.data
 
-/** One page of the book: the current title and text of a poem. Line breaks in [body] are the poem's lines. */
+/**
+ * One page of the book: the current title and text of a poem. Line breaks in [body] are the poem's lines.
+ *
+ * @property shelf the shelf it is on, which never changes once it is saved.
+ * @property author who wrote a collected poem, empty if not known. A personal poem has none.
+ */
 data class Poem(
     val id: String,
     val title: String = "",
     val body: String = "",
+    val shelf: Shelf = Shelf.Personal,
+    val author: String = "",
 ) {
     /** Nothing written yet: a new poem like that is not saved. */
     val isBlank: Boolean
@@ -21,13 +28,15 @@ data class PoemVersion(
     val body: String,
 )
 
-/** A deleted poem waiting in the bin, as it was when it was deleted. [bookName] names the books it was in, joined by commas, and is empty if it was in none. */
+/** A deleted poem waiting in the bin, as it was when it was deleted. [bookName] names the books it was in, joined by commas, and is empty if it was in none. It goes back to its [shelf]. */
 data class BinPoem(
     val id: String,
     val title: String,
     val body: String,
     val bookName: String,
     val deletedAt: Long,
+    val shelf: Shelf = Shelf.Personal,
+    val author: String = "",
 )
 
 /** True if saving [title] and [body] would change a poem whose latest version is [latest]. */

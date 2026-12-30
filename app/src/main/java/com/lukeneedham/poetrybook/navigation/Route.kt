@@ -1,5 +1,6 @@
 package com.lukeneedham.poetrybook.navigation
 
+import com.lukeneedham.poetrybook.data.Shelf
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
@@ -14,17 +15,17 @@ sealed interface Route : NavKey {
     @Serializable
     data class Book(val bookId: String, val poemId: String? = null) : Route
 
-    /** Writes a poem, outside any book, and chooses its tags. [poemId] is a poem to edit, or null to write a new one. */
+    /** Writes a poem, outside any book, and chooses its tags. [poemId] is a poem to edit, or null to write a new one on [shelf]. */
     @Serializable
-    data class EditPoem(val poemId: String? = null) : Route
+    data class EditPoem(val poemId: String? = null, val shelf: Shelf = Shelf.Personal) : Route
 
     /** An earlier version of a poem, read-only. [createdAt] is the version's timestamp. */
     @Serializable
     data class History(val poemId: String, val createdAt: Long) : Route
 
-    /** Search across every poem. */
+    /** Search across every poem of a shelf. */
     @Serializable
-    data object Search : Route
+    data class Search(val shelf: Shelf) : Route
 
     @Serializable
     data object Settings : Route

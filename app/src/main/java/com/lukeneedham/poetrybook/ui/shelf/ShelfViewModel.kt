@@ -1,5 +1,6 @@
 package com.lukeneedham.poetrybook.ui.shelf
 
+import com.lukeneedham.poetrybook.data.Shelf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,11 +13,15 @@ import com.lukeneedham.poetrybook.data.PoetryRepository
 import com.lukeneedham.poetrybook.data.sortedFor
 import kotlinx.coroutines.launch
 
-/** The bookshelf: the books, how they are ordered and how many fit in a row. */
+/** The bookshelf: which shelf is shown, its books, how they are ordered and how many fit in a row. */
 class ShelfViewModel(private val poetry: PoetryRepository) : ViewModel() {
     private val settings = poetry.settings
 
-    /** Every book on the shelf, from the database. */
+    /** The shelf on show. The app opens on the personal one. */
+    var shelf by mutableStateOf(Shelf.Personal)
+        private set
+
+    /** Every book of both shelves, from the database. */
     var books: List<Book> by mutableStateOf(emptyList())
         private set
 
@@ -28,12 +33,16 @@ class ShelfViewModel(private val poetry: PoetryRepository) : ViewModel() {
     var shelfColumns by mutableStateOf(settings.shelfColumns)
         private set
 
-    /** [books] in the order the bookshelf shows them. */
+    /** The books of [shelf] in the order the bookshelf shows them. */
     val shelfBooks: List<Book>
-        get() = books.sortedFor(bookSort)
+        get() = books.filter { it.shelf == shelf }.sortedFor(bookSort)
 
     init {
         viewModelScope.launch { poetry.observeBooks().collect { books = it } }
+    }
+
+    fun showShelf(value: Shelf) {
+        shelf = value
     }
 
     fun sortBooks(sort: BookSort) {

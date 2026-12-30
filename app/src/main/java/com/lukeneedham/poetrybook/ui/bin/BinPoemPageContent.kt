@@ -1,5 +1,6 @@
 package com.lukeneedham.poetrybook.ui.bin
 
+import com.lukeneedham.poetrybook.data.Shelf
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
@@ -50,8 +51,12 @@ internal fun BinPoemPageContent(poem: BinPoem, onBack: () -> Unit, onRestore: ()
 
     BinScaffold(title = poem.title.ifBlank { stringResource(R.string.untitled) }, onBack = onBack) {
         Text(
-            text = (if (poem.bookName.isBlank()) "" else stringResource(R.string.bin_poem_from, poem.bookName) + " · ") +
+            text = listOfNotNull(
+                if (poem.shelf == Shelf.Collected) stringResource(R.string.shelf_collected) else null,
+                poem.author.ifBlank { null },
+                if (poem.bookName.isBlank()) null else stringResource(R.string.bin_poem_from, poem.bookName),
                 formatTimestamp(poem.deletedAt),
+            ).joinToString(" · "),
             style = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp),
             color = AppTheme.current.colors.text.secondary,
             modifier = Modifier.padding(start = 8.dp, top = 8.dp),
@@ -76,7 +81,13 @@ internal fun BinPoemPageContent(poem: BinPoem, onBack: () -> Unit, onRestore: ()
 
     if (confirmingDelete) {
         DeleteForeverDialog(
-            message = stringResource(R.string.delete_forever_poem_message),
+            message = stringResource(
+                if (poem.shelf == Shelf.Collected) {
+                    R.string.delete_forever_collected_poem_message
+                } else {
+                    R.string.delete_forever_poem_message
+                },
+            ),
             onConfirm = {
                 confirmingDelete = false
                 onDeleteForever()

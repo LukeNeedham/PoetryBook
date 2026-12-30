@@ -78,6 +78,7 @@ fun BookPage(
     BookPageContent(
         poems = viewModel.poems,
         currentBookId = bookId,
+        shelf = viewModel.shelf,
         tags = viewModel.tags,
         taggedPoemId = viewModel.taggedPoemId,
         selectedTagIds = viewModel.selectedTagIds,
@@ -92,6 +93,7 @@ fun BookPage(
         onCommit = viewModel::commit,
         onTitleChange = viewModel::updateTitle,
         onBodyChange = viewModel::updateBody,
+        onAuthorChange = viewModel::updateAuthor,
         onMovePoem = viewModel::movePoem,
         onOpenTags = viewModel::openTags,
         onToggleTag = viewModel::toggleTag,

@@ -33,6 +33,7 @@ fun ContentsPage(
     poems: List<Poem>,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    rowModifier: (Poem) -> Modifier = { Modifier },
 ) {
     val colors = AppTheme.current.colors
     Column(
@@ -62,6 +63,7 @@ fun ContentsPage(
                     poem = poem,
                     current = false,
                     onClick = { onSelect(index) },
+                    modifier = rowModifier(poem),
                     textColor = colors.paper.text,
                     currentColor = colors.paper.accent,
                     numberColor = colors.paper.faintText,

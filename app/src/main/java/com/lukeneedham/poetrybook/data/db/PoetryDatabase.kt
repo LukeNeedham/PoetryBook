@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.lukeneedham.poetrybook.BuildConfig
 
 /**
  * The app's database: books (the tags), the poems with them, and every saved version of each poem.
@@ -20,7 +21,7 @@ import androidx.room.RoomDatabase
  */
 @Database(
     entities = [BookEntity::class, PoemEntity::class, PoemBookEntity::class, PoemVersionEntity::class],
-    version = 2,
+    version = PoetryDatabase.version,
     exportSchema = true,
 )
 abstract class PoetryDatabase : RoomDatabase() {
@@ -28,14 +29,23 @@ abstract class PoetryDatabase : RoomDatabase() {
     abstract fun poemDao(): PoemDao
 
     companion object {
+        const val version = 3
+        const val fileName = "poetrybook.db"
+
         @Volatile
         private var instance: PoetryDatabase? = null
 
         fun get(context: Context): PoetryDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext, PoetryDatabase::class.java, "poetrybook.db")
-                .addMigrations(Migration1To2)
-                .build()
-                .also { instance = it }
+            instance ?: create(context.applicationContext).also { instance = it }
+        }
+
+        private fun create(context: Context): PoetryDatabase {
+            // Debug builds of several branches are installed over each other, so one can meet a newer database.
+            if (BuildConfig.DEBUG) PoetryDowngrade.copyAsideIfNewer(context.getDatabasePath(fileName))
+            val builder = Room.databaseBuilder(context, PoetryDatabase::class.java, fileName)
+                .addMigrations(Migration1To2, Migration2To3)
+            if (BuildConfig.DEBUG) builder.addMigrations(*PoetryDowngrade.migrations())
+            return builder.build()
         }
     }
 }

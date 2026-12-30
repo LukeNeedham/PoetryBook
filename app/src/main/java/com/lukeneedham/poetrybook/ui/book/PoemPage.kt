@@ -1,5 +1,8 @@
 package com.lukeneedham.poetrybook.ui.book
 
+import com.lukeneedham.poetrybook.ui.poem.AuthorLine
+import com.lukeneedham.poetrybook.ui.poem.AuthorField
+import com.lukeneedham.poetrybook.data.Shelf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,12 +70,18 @@ fun PoemPage(
     onTitleChange: (String) -> Unit,
     onBodyChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onAuthorChange: (String) -> Unit = {},
+    authorModifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.current.colors
     // The text fields hold their own state while editing; a different poem needs fresh state.
     key(poem.id) {
         val titleState = rememberTextFieldState(poem.title)
         val bodyState = rememberTextFieldState(poem.body)
+        val authorState = rememberTextFieldState(poem.author)
+        LaunchedEffect(authorState) {
+            snapshotFlow { authorState.text.toString() }.collect(onAuthorChange)
+        }
         LaunchedEffect(titleState) {
             snapshotFlow { titleState.text.toString() }.collect(onTitleChange)
         }
@@ -148,6 +157,18 @@ fun PoemPage(
                                 it
                             }
                         },
+                    )
+                }
+            }
+
+            if (poem.shelf == Shelf.Collected) {
+                val authorPadding = Modifier.padding(top = 8.dp, start = 20.dp, end = 20.dp)
+                if (editing) {
+                    AuthorField(state = authorState, modifier = authorModifier.then(authorPadding))
+                } else if (poem.author.isNotBlank()) {
+                    AuthorLine(
+                        author = poem.author,
+                        modifier = authorModifier.align(Alignment.CenterHorizontally).then(authorPadding),
                     )
                 }
             }
@@ -278,6 +299,20 @@ private fun Preview() {
     AppTheme {
         PoemPage(
             poem = Poem("1", "Evening", "The light goes out\nof the afternoon,\nslowly, like a breath."),
+            pageNumber = 1,
+            editing = false,
+            onTitleChange = {},
+            onBodyChange = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, heightDp = 640)
+@Composable
+private fun PreviewCollected() {
+    AppTheme {
+        PoemPage(
+            poem = Poem("2", "Hope", "Hope is the thing with feathers", Shelf.Collected, "Emily Dickinson"),
             pageNumber = 1,
             editing = false,
             onTitleChange = {},

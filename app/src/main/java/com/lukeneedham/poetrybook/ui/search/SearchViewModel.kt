@@ -1,5 +1,6 @@
 package com.lukeneedham.poetrybook.ui.search
 
+import com.lukeneedham.poetrybook.data.Shelf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,8 +11,8 @@ import com.lukeneedham.poetrybook.data.SearchPoem
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-/** Search: every poem on the shelf with its current title and text, read again whenever a poem is saved. */
-class SearchViewModel(private val poetry: PoetryRepository) : ViewModel() {
+/** Search: every poem on [shelf] with its current title and text, read again whenever a poem is saved. */
+class SearchViewModel(val shelf: Shelf, private val poetry: PoetryRepository) : ViewModel() {
 
     /** The poems to search, or null until they have been read. */
     var all: List<SearchPoem>? by mutableStateOf(null)
@@ -19,6 +20,6 @@ class SearchViewModel(private val poetry: PoetryRepository) : ViewModel() {
 
     init {
         // A poem edited in a book opened from the results is saved after this page was last drawn
-        viewModelScope.launch { poetry.writes.collectLatest { all = poetry.searchablePoems() } }
+        viewModelScope.launch { poetry.writes.collectLatest { all = poetry.searchablePoems(shelf) } }
     }
 }

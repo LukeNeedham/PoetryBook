@@ -1,6 +1,9 @@
 package com.lukeneedham.poetrybook.di
 
+import com.lukeneedham.poetrybook.data.Shelf
 import com.lukeneedham.poetrybook.RootCoordinator
+import com.lukeneedham.poetrybook.data.AlwaysRequiredBackup
+import com.lukeneedham.poetrybook.data.BackupRequirement
 import com.lukeneedham.poetrybook.data.BackupRepository
 import com.lukeneedham.poetrybook.data.HistoryRepository
 import com.lukeneedham.poetrybook.data.PoetryRepository
@@ -24,16 +27,17 @@ object KoinModules {
         single { PoetryRepository(androidContext()) }
         singleOf(::HistoryRepository)
         single { BackupRepository(androidContext(), get()) }
+        single<BackupRequirement> { AlwaysRequiredBackup() }
         singleOf(::RootCoordinator)
     }
 
     private val viewModels = module {
-        viewModelOf(::SearchViewModel)
+        viewModel { (shelf: Shelf) -> SearchViewModel(shelf, get()) }
         viewModelOf(::ShelfViewModel)
         viewModelOf(::SettingsViewModel)
         viewModelOf(::BinViewModel)
         viewModel { (bookId: String, poemToShow: String?) -> BookViewModel(bookId, poemToShow, get(), get()) }
-        viewModel { (poemId: String?) -> EditPoemViewModel(poemId, get()) }
+        viewModel { (poemId: String?, shelf: Shelf) -> EditPoemViewModel(poemId, shelf, get()) }
         viewModel { (poemId: String) -> HistoryViewModel(poemId, get(), get()) }
         viewModel { (poemId: String) -> BinPoemViewModel(poemId, get()) }
     }

@@ -1,5 +1,6 @@
 package com.lukeneedham.poetrybook.data.backup
 
+import com.lukeneedham.poetrybook.data.Shelf
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
@@ -13,6 +14,8 @@ data class ManifestPoem(
     val modifiedAt: Long,
     val deletedAt: Long?,
     val bookIds: List<String>,
+    val shelf: Shelf = Shelf.Personal,
+    val author: String = "",
 )
 
 /** What a backup folder's manifest says: every book and every poem, but not the poems' text, which is in their files. */
@@ -30,7 +33,7 @@ object BackupFormat {
     /** The manifest as it was before the last backup: a second copy, so one cut short can't leave no readable manifest. */
     const val previousManifestName = "poetrybook-backup.previous.json"
 
-    private const val formatVersion = 1
+    private const val formatVersion = 2
     private const val maxTitleLength = 60
     private const val shortIdLength = 8
     private const val untitled = "Untitled"
@@ -66,7 +69,9 @@ object BackupFormat {
 
     /** The manifest entry of [poem], whose text is in [file]. */
     fun entryOf(poem: BackupPoem, file: String) =
-        ManifestPoem(poem.id, poem.title, file, sha256(poem.body), poem.modifiedAt, poem.deletedAt, poem.bookIds)
+        ManifestPoem(
+            poem.id, poem.title, file, sha256(poem.body), poem.modifiedAt, poem.deletedAt, poem.bookIds, poem.shelf, poem.author,
+        )
 
     /** The manifest of these [books] and [poems], saved at [savedAt]. */
     fun manifest(books: List<BackupBook>, poems: List<ManifestPoem>, savedAt: Long): String {
@@ -77,7 +82,8 @@ object BackupFormat {
                     .put("id", it.id)
                     .put("name", it.name)
                     .put("color", it.color ?: JSONObject.NULL)
-                    .put("updatedAt", it.updatedAt),
+                    .put("updatedAt", it.updatedAt)
+                    .put("shelf", it.shelf.name),
             )
         }
         val poemArray = JSONArray()
@@ -90,7 +96,9 @@ object BackupFormat {
                     .put("sha256", it.sha256)
                     .put("modifiedAt", it.modifiedAt)
                     .put("deletedAt", it.deletedAt ?: JSONObject.NULL)
-                    .put("tags", JSONArray(it.bookIds)),
+                    .put("tags", JSONArray(it.bookIds))
+                    .put("shelf", it.shelf.name)
+                    .put("author", it.author),
             )
         }
         return JSONObject()
@@ -114,6 +122,8 @@ object BackupFormat {
                     name = book.getString("name"),
                     color = if (book.isNull("color")) null else book.getInt("color"),
                     updatedAt = book.getLong("updatedAt"),
+                    // A backup made before there were two shelves has none: everything in it is personal.
+                    shelf = Shelf.fromName(book.optString("shelf")),
                 )
             },
             poems = List(poems.length()) {
@@ -127,6 +137,8 @@ object BackupFormat {
                     modifiedAt = poem.getLong("modifiedAt"),
                     deletedAt = if (poem.isNull("deletedAt")) null else poem.getLong("deletedAt"),
                     bookIds = List(tags.length()) { index -> tags.getString(index) },
+                    shelf = Shelf.fromName(poem.optString("shelf")),
+                    author = poem.optString("author"),
                 )
             },
         )

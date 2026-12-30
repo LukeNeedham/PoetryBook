@@ -1,5 +1,8 @@
 package com.lukeneedham.poetrybook.ui.editpoem
 
+import com.lukeneedham.common.uitag.testTag
+import com.lukeneedham.poetrybook.ui.poem.AuthorField
+import com.lukeneedham.poetrybook.data.Shelf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,7 +43,7 @@ import com.lukeneedham.poetrybook.ui.tags.TagPicker
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
 
 /**
- * The page to write a poem: a title and the text on paper, and below them the tags that put the
+ * The page to write a poem: a title and the text on paper (and the author, of a collected poem), and below them the tags that put the
  * poem in books. [onSave] saves the poem and leaves the page, as does going back.
  */
 @Composable
@@ -48,6 +51,7 @@ internal fun EditPoemPageContent(
     uiState: EditPoemUiState,
     onTitleChange: (String) -> Unit,
     onBodyChange: (String) -> Unit,
+    onAuthorChange: (String) -> Unit,
     onToggleTag: (bookId: String) -> Unit,
     onCreateTag: (name: String) -> Unit,
     onSave: () -> Unit,
@@ -57,6 +61,8 @@ internal fun EditPoemPageContent(
     // The text fields hold their own state, which starts from the poem as it was read.
     val titleState = rememberTextFieldState(uiState.title)
     val bodyState = rememberTextFieldState(uiState.body)
+    val authorState = rememberTextFieldState(uiState.author)
+    LaunchedEffect(authorState) { snapshotFlow { authorState.text.toString() }.collect(onAuthorChange) }
     LaunchedEffect(titleState) { snapshotFlow { titleState.text.toString() }.collect(onTitleChange) }
     LaunchedEffect(bodyState) { snapshotFlow { bodyState.text.toString() }.collect(onBodyChange) }
 
@@ -93,7 +99,7 @@ internal fun EditPoemPageContent(
                 )
             }
             Box(Modifier.weight(1f))
-            IconButton(onClick = onSave) {
+            IconButton(onClick = onSave, modifier = Modifier.testTag(EditPoemPageTags.save)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_check),
                     contentDescription = stringResource(R.string.save),
@@ -119,8 +125,20 @@ internal fun EditPoemPageContent(
                     inner()
                 }
             },
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, start = 32.dp, end = 32.dp),
+            modifier = Modifier
+                .testTag(EditPoemPageTags.titleField)
+                .fillMaxWidth()
+                .padding(top = 16.dp, start = 32.dp, end = 32.dp),
         )
+
+        if (uiState.shelf == Shelf.Collected) {
+            AuthorField(
+                state = authorState,
+                modifier = Modifier
+                    .testTag(EditPoemPageTags.authorField)
+                    .padding(top = 8.dp, start = 32.dp, end = 32.dp),
+            )
+        }
 
         BasicTextField(
             state = bodyState,
@@ -140,6 +158,7 @@ internal fun EditPoemPageContent(
                 }
             },
             modifier = Modifier
+                .testTag(EditPoemPageTags.bodyField)
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(horizontal = 32.dp, vertical = 16.dp),
@@ -162,6 +181,9 @@ internal fun EditPoemPageContent(
             selected = uiState.selectedTagIds,
             onToggle = onToggleTag,
             onCreate = onCreateTag,
+            fieldModifier = Modifier.testTag(EditPoemPageTags.newTagField),
+            addModifier = Modifier.testTag(EditPoemPageTags.addTag),
+            chipModifier = { Modifier.testTag(EditPoemPageTags.tagChip(it.name)) },
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
         )
     }
@@ -181,6 +203,23 @@ private fun Preview() {
             ),
             onTitleChange = {},
             onBodyChange = {},
+            onAuthorChange = {},
+            onToggleTag = {},
+            onCreateTag = {},
+            onSave = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, heightDp = 640)
+@Composable
+private fun PreviewCollected() {
+    AppTheme {
+        EditPoemPageContent(
+            uiState = EditPoemUiState(isLoaded = true, shelf = Shelf.Collected, title = "Hope", author = "Emily Dickinson"),
+            onTitleChange = {},
+            onBodyChange = {},
+            onAuthorChange = {},
             onToggleTag = {},
             onCreateTag = {},
             onSave = {},

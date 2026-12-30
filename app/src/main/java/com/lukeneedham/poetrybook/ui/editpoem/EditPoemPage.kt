@@ -1,5 +1,6 @@
 package com.lukeneedham.poetrybook.ui.editpoem
 
+import com.lukeneedham.poetrybook.data.Shelf
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,15 +12,16 @@ import org.koin.core.parameter.parametersOf
 
 /**
  * Writes a poem and chooses its tags, outside any book. [poemId] is a poem to edit, or null to
- * write a new one. Leaving the page, in any way, saves the poem and calls [onDone].
+ * write a new one on [shelf]. Leaving the page, in any way, saves the poem and calls [onDone].
  */
 @Composable
 fun EditPoemPage(
     poemId: String?,
+    shelf: Shelf,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val viewModel = koinViewModel<EditPoemViewModel>(parameters = { parametersOf(poemId) })
+    val viewModel = koinViewModel<EditPoemViewModel>(parameters = { parametersOf(poemId, shelf) })
     val uiState = viewModel.uiState
 
     LaunchedEffect(uiState.loadFailed) { if (uiState.loadFailed) onDone() }
@@ -39,6 +41,7 @@ fun EditPoemPage(
         uiState = uiState,
         onTitleChange = viewModel::updateTitle,
         onBodyChange = viewModel::updateBody,
+        onAuthorChange = viewModel::updateAuthor,
         onToggleTag = viewModel::toggleTag,
         onCreateTag = viewModel::createTag,
         onSave = ::saveAndLeave,

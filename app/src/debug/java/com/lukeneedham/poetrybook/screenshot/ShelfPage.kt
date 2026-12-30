@@ -1,5 +1,6 @@
 package com.lukeneedham.poetrybook.screenshot
 
+import com.lukeneedham.poetrybook.data.Shelf
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.lukeneedham.poetrybook.data.Book
@@ -13,6 +14,8 @@ import com.lukeneedham.poetrybook.ui.theme.AppTheme
 private fun ShelfPageScreenshot() {
     AppTheme {
         ShelfPageContent(
+            shelf = Shelf.Personal,
+            onShelfChange = {},
             books = listOf(
                 Book("a", "Love poems", 12, 0xFF8E3B46.toInt()),
                 Book("b", "Winter", 7, 0xFF2F4858.toInt()),

@@ -2,6 +2,7 @@ package com.lukeneedham.poetrybook
 
 import android.net.Uri
 import com.lukeneedham.poetrybook.data.BackupRepository
+import com.lukeneedham.poetrybook.data.BackupRequirement
 import com.lukeneedham.poetrybook.data.FolderChoice
 import com.lukeneedham.poetrybook.data.FolderStatus
 import com.lukeneedham.poetrybook.data.RestoreOutcome
@@ -19,7 +20,10 @@ import kotlinx.coroutines.launch
  * backup folder is chosen and still usable, so that no poem is ever written without a backup to go
  * to. [Root] holds it, not a view model: it is a plain class, a Koin `single`.
  */
-class RootCoordinator(private val backup: BackupRepository) {
+class RootCoordinator(
+    private val backup: BackupRepository,
+    private val requirement: BackupRequirement,
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mutableGate = MutableStateFlow<BackupGateState>(BackupGateState.Checking)
     private var job: Job? = null
@@ -31,6 +35,10 @@ class RootCoordinator(private val backup: BackupRepository) {
      * meanwhile. Does nothing while the user is in the middle of choosing one.
      */
     fun check() {
+        if (!requirement.isRequired) {
+            mutableGate.value = BackupGateState.Open
+            return
+        }
         val now = mutableGate.value
         if (now is BackupGateState.OfferRestore || now is BackupGateState.Working) return
         job?.cancel()
