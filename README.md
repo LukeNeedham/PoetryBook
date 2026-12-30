@@ -5,17 +5,21 @@
 
 # PoetryBook
 
-An Android book for your own poetry.
+An Android book for your own poetry, and the poems you collect.
 
 ## Description
 
-PoetryBook is an Android book for your own poetry. Every page is a poem you wrote: swipe across the page to turn it,
-tap the pencil to change it. Pages peel off with a page-curl effect.
+PoetryBook is an Android book for your own poetry, and for poems by other people that you want to keep. Every page is a
+poem: swipe across the page to turn it, tap the pencil to change it. Pages peel off with a page-curl effect.
+
+There are two bookshelves, kept apart, with tabs at the bottom to switch between them: **Personal** for the poems you wrote and
+**Collected** for other people's. Each has its own books, its own new poem book and its own search. A collected poem has an
+author, which can be left unknown, and no version history: an edit just corrects it.
 
 Books sit on a shelf, each a cover you can rename and recolour. A book is a tag, so it is there only while a poem has it: a poem is written on a page
 of its own, outside any book, where you choose its tags, and it is in every book it has the tag of. A poem with no tag is in the book Other. The first book
 on the shelf is always the new poem book, which opens that page. A contents sheet drops from the top
-to jump to any poem. Saving an edit keeps a new version of the poem, so its history lists every earlier version to
+to jump to any poem. Saving an edit of your own poem keeps a new version of it, so its history lists every earlier version to
 read and copy, and a notepad beside the poem holds rhymes and ideas. Deleted poems wait in the bin until
 you restore them or delete them for good.
 
