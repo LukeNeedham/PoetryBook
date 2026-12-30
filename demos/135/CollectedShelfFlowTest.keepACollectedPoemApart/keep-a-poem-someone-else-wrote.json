@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "test": "CollectedShelfFlowTest.keepACollectedPoemApart",
+  "demo": "Keep a poem someone else wrote",
+  "video": {
+    "width": 720,
+    "height": 1280,
+    "durationMs": 18067
+  },
+  "steps": [
+    {
+      "startMs": 504,
+      "endMs": 2362,
+      "kind": "tap",
+      "caption": "Tap: Collected shelf tab",
+      "tag": "ShelfPage.collectedTab",
+      "bounds": {
+        "left": 0.5,
+        "top": 0.9192,
+        "right": 1.0,
+        "bottom": 0.9738
+      }
+    },
+    {
+      "startMs": 2362,
+      "endMs": 4811,
+      "kind": "tap",
+      "caption": "Tap: New poem book",
+      "tag": "ShelfPage.newPoem",
+      "bounds": {
+        "left": 0.0583,
+        "top": 0.1454,
+        "right": 0.4759,
+        "bottom": 0.3896
+      }
+    },
+    {
+      "startMs": 4811,
+      "endMs": 6922,
+      "kind": "type",
+      "caption": "Type in: Title field",
+      "tag": "EditPoemPage.titleField",
+      "bounds": {
+        "left": 0.0778,
+        "top": 0.1246,
+        "right": 0.9222,
+        "bottom": 0.155
+      }
+    },
+    {
+      "startMs": 6922,
+      "endMs": 8728,
+      "kind": "type",
+      "caption": "Type in: Author field",
+      "tag": "EditPoemPage.authorField",
+      "bounds": {
+        "left": 0.0778,
+        "top": 0.1638,
+        "right": 0.9222,
+        "bottom": 0.1842
+      }
+    },
+    {
+      "startMs": 8728,
+      "endMs": 10647,
+      "kind": "type",
+      "caption": "Type in: Poem text field",
+      "tag": "EditPoemPage.bodyField",
+      "bounds": {
+        "left": 0.0778,
+        "top": 0.2017,
+        "right": 0.9222,
+        "bottom": 0.8142
+      }
+    },
+    {
+      "startMs": 10647,
+      "endMs": 12495,
+      "kind": "type",
+      "caption": "Type in: New tag field",
+      "tag": "EditPoemPage.newTagField",
+      "bounds": {
+        "left": 0.0583,
+        "top": 0.8979,
+        "right": 0.8009,
+        "bottom": 0.9183
+      }
+    },
+    {
+      "startMs": 12495,
+      "endMs": 14351,
+      "kind": "tap",
+      "caption": "Tap: Add tag button",
+      "tag": "EditPoemPage.addTag",
+      "bounds": {
+        "left": 0.8009,
+        "top": 0.8863,
+        "right": 0.9417,
+        "bottom": 0.93
+      }
+    },
+    {
+      "startMs": 14351,
+      "endMs": 16645,
+      "kind": "tap",
+      "caption": "Tap: Save button",
+      "tag": "EditPoemPage.save",
+      "bounds": {
+        "left": 0.8833,
+        "top": 0.0579,
+        "right": 0.9806,
+        "bottom": 0.1017
+      }
+    },
+    {
+      "startMs": 16645,
+      "endMs": 18067,
+      "kind": "assert",
+      "caption": "See: Birds book",
+      "tag": "ShelfPage.book.Birds",
+      "bounds": {
+        "left": 0.525,
+        "top": 0.1454,
+        "right": 0.9417,
+        "bottom": 0.3892
+      }
+    }
+  ]
+}

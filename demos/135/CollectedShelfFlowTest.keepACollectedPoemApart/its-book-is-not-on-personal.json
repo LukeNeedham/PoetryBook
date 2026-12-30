@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "test": "CollectedShelfFlowTest.keepACollectedPoemApart",
+  "demo": "Its book is not on Personal",
+  "video": {
+    "width": 720,
+    "height": 1280,
+    "durationMs": 4867
+  },
+  "steps": [
+    {
+      "startMs": 502,
+      "endMs": 2213,
+      "kind": "tap",
+      "caption": "Tap: Personal shelf tab",
+      "tag": "ShelfPage.personalTab",
+      "bounds": {
+        "left": 0.0,
+        "top": 0.9192,
+        "right": 0.5,
+        "bottom": 0.9738
+      }
+    },
+    {
+      "startMs": 2213,
+      "endMs": 4867,
+      "kind": "assert",
+      "caption": "See no: Birds book",
+      "tag": "ShelfPage.book.Birds"
+    }
+  ]
+}

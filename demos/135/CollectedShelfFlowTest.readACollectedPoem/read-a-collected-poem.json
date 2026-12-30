@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "test": "CollectedShelfFlowTest.readACollectedPoem",
+  "demo": "Read a collected poem",
+  "video": {
+    "width": 720,
+    "height": 1280,
+    "durationMs": 7200
+  },
+  "steps": [
+    {
+      "startMs": 501,
+      "endMs": 2372,
+      "kind": "tap",
+      "caption": "Tap: Other book",
+      "tag": "ShelfPage.book.Other",
+      "bounds": {
+        "left": 0.525,
+        "top": 0.1454,
+        "right": 0.9417,
+        "bottom": 0.3892
+      }
+    },
+    {
+      "startMs": 2372,
+      "endMs": 4224,
+      "kind": "tap",
+      "caption": "Tap: Autumn in contents",
+      "tag": "BookPage.contentsRow.Autumn",
+      "bounds": {
+        "left": 0.0296,
+        "top": 0.1696,
+        "right": 0.9704,
+        "bottom": 0.2208
+      }
+    },
+    {
+      "startMs": 4224,
+      "endMs": 5784,
+      "kind": "assert",
+      "caption": "See: Author of the poem",
+      "tag": "BookPage.author",
+      "bounds": {
+        "left": 0.3306,
+        "top": 0.155,
+        "right": 0.6704,
+        "bottom": 0.1842
+      }
+    },
+    {
+      "startMs": 5784,
+      "endMs": 7200,
+      "kind": "assert",
+      "caption": "See no: History button",
+      "tag": "BookPage.history"
+    }
+  ]
+}

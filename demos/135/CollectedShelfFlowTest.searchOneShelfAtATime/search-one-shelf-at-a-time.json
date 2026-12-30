@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "test": "CollectedShelfFlowTest.searchOneShelfAtATime",
+  "demo": "Search one shelf at a time",
+  "video": {
+    "width": 720,
+    "height": 1280,
+    "durationMs": 14167
+  },
+  "steps": [
+    {
+      "startMs": 501,
+      "endMs": 2548,
+      "kind": "tap",
+      "caption": "Tap: Search button",
+      "tag": "ShelfPage.search",
+      "bounds": {
+        "left": 0.6306,
+        "top": 0.0712,
+        "right": 0.7278,
+        "bottom": 0.115
+      }
+    },
+    {
+      "startMs": 2548,
+      "endMs": 4298,
+      "kind": "type",
+      "caption": "Type in: Search field",
+      "tag": "SearchPage.field",
+      "bounds": {
+        "left": 0.1269,
+        "top": 0.0725,
+        "right": 0.9898,
+        "bottom": 0.0958
+      }
+    },
+    {
+      "startMs": 4298,
+      "endMs": 5865,
+      "kind": "assert",
+      "caption": "See: Daffodils result",
+      "tag": "SearchPage.result.Daffodils",
+      "bounds": {
+        "left": 0.0,
+        "top": 0.1158,
+        "right": 1.0,
+        "bottom": 0.2146
+      }
+    },
+    {
+      "startMs": 5865,
+      "endMs": 7651,
+      "kind": "back",
+      "caption": "Go back"
+    },
+    {
+      "startMs": 7651,
+      "endMs": 9327,
+      "kind": "tap",
+      "caption": "Tap: Personal shelf tab",
+      "tag": "ShelfPage.personalTab",
+      "bounds": {
+        "left": 0.0,
+        "top": 0.9192,
+        "right": 0.5,
+        "bottom": 0.9738
+      }
+    },
+    {
+      "startMs": 9327,
+      "endMs": 11082,
+      "kind": "tap",
+      "caption": "Tap: Search button",
+      "tag": "ShelfPage.search",
+      "bounds": {
+        "left": 0.6306,
+        "top": 0.0712,
+        "right": 0.7278,
+        "bottom": 0.115
+      }
+    },
+    {
+      "startMs": 11082,
+      "endMs": 12764,
+      "kind": "type",
+      "caption": "Type in: Search field",
+      "tag": "SearchPage.field",
+      "bounds": {
+        "left": 0.1269,
+        "top": 0.0725,
+        "right": 0.9898,
+        "bottom": 0.0958
+      }
+    },
+    {
+      "startMs": 12764,
+      "endMs": 14167,
+      "kind": "assert",
+      "caption": "See no: Daffodils result",
+      "tag": "SearchPage.result.Daffodils"
+    }
+  ]
+}
