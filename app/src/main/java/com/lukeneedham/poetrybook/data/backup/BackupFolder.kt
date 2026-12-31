@@ -60,9 +60,17 @@ class BackupFolder(context: Context, private val treeUri: Uri) : BackupStorage {
     }
 
     override fun list(): List<BackupEntry> = io {
-        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, rootId)
+        val top = childrenOf(rootId)
+        val collected = top.firstOrNull { it.isDirectory && it.name == BackupFormat.collectedFolder }
+        top + collected?.let { folder ->
+            childrenOf(folder.documentId).map { it.copy(name = "${folder.name}/${it.name}") }
+        }.orEmpty()
+    }
+
+    private fun childrenOf(documentId: String): List<BackupEntry> {
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, documentId)
         val cursor = resolver.query(childrenUri, entryColumns, null, null, null) ?: throw IOException("Folder can't be listed")
-        cursor.use {
+        return cursor.use {
             buildList {
                 while (it.moveToNext()) add(entryOf(it) ?: continue)
             }
@@ -75,13 +83,25 @@ class BackupFolder(context: Context, private val treeUri: Uri) : BackupStorage {
     }
 
     override fun write(name: String, text: String, existing: BackupEntry?): BackupEntry = io {
+        val folder = name.substringBeforeLast('/', missingDelimiterValue = "")
+        val fileName = name.substringAfterLast('/')
         val uri = existing?.let(::uriOf)
-            ?: DocumentsContract.createDocument(resolver, rootUri, mimeTypeOf(name), name)
+            ?: DocumentsContract.createDocument(resolver, folderUri(folder), mimeTypeOf(fileName), fileName)
             ?: throw IOException("Can't create $name")
         // "wt" truncates: a shorter text must not leave the end of the old one behind.
         val stream = resolver.openOutputStream(uri, "wt") ?: throw IOException("Can't write $name")
         stream.bufferedWriter(Charsets.UTF_8).use { it.write(text) }
-        describe(uri, name)
+        val written = describe(uri, fileName)
+        if (folder.isEmpty()) written else written.copy(name = "$folder/${written.name}")
+    }
+
+    /** The folder called [name] in the backup folder, made if it isn't there; the backup folder itself if [name] is empty. */
+    private fun folderUri(name: String): Uri {
+        if (name.isEmpty()) return rootUri
+        val existing = childrenOf(rootId).firstOrNull { it.isDirectory && it.name == name }
+        return existing?.let(::uriOf)
+            ?: DocumentsContract.createDocument(resolver, rootUri, Document.MIME_TYPE_DIR, name)
+            ?: throw IOException("Can't create the folder $name")
     }
 
     override fun delete(entry: BackupEntry) = io {

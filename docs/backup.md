@@ -14,6 +14,8 @@ Rain [0f3a9c1e].txt              the text of one poem
 Sonnet 18 [41bb02d7].txt
 poetrybook-backup.json           the manifest: everything else
 poetrybook-backup.previous.json  the manifest before the last backup, as a second copy
+Collected/
+  Hope [9b1c44d2].txt            the text of one collected poem
 ```
 
 - **A poem's id identifies it**, not its title. A text file is named `Title [first 8 characters of the id].txt`, the title made safe for a
@@ -22,7 +24,8 @@ poetrybook-backup.previous.json  the manifest before the last backup, as a secon
 - **The manifest** (`BackupFormat`) holds every book (id, name, colour, updated time, shelf) and every poem (id, exact title, file name,
   SHA-256 of the text, time of the last save, `deletedAt` for a poem in the bin, the ids of its tags, its shelf and its author). History, notes
   and page order are not backed up. Poems in the bin are.
-- **Both shelves share the folder.** A manifest written before there were shelves has no `shelf`, and everything in it is restored as
+- **Both shelves share the folder and the manifest.** The files of collected poems are in the subfolder `Collected`, made when
+  the first one is written, and the manifest names them `Collected/...`. No other subfolder is read or written. A manifest written before there were shelves has no `shelf`, and everything in it is restored as
   personal.
 
 ## Choosing a folder never imports (`BackupFolderCheck`)

@@ -105,7 +105,7 @@
     <string name="gate_restore">Put the poems back</string>
 
     <string name="backup_title">Backup</string>
-    <string name="backup_description">Poems are copied to a folder you choose, outside the app, every time you change one. They stay there if the app is deleted. Each poem is a text file, and one file keeps its tags. The folder must be empty. To get poems back from a backup, use Restore from a backup.</string>
+    <string name="backup_description">Poems are copied to a folder you choose, outside the app, every time you change one. They stay there if the app is deleted. Each poem is a text file, collected ones in a Collected folder of their own, and one file keeps their tags. The folder must be empty. To get poems back from a backup, use Restore from a backup.</string>
     <string name="backup_no_folder">No backup folder chosen.</string>
     <string name="backup_folder">Backing up to: %1$s</string>
     <string name="backup_folder_unknown">a folder that can\'t be read</string>

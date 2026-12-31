@@ -111,4 +111,18 @@ class BackupFolderCheckTest {
         )
         assertEquals(Verdict.NotEmpty, verdict)
     }
+
+    @Test
+    fun `the Collected folder is part of the backup, and anything else in it is not`() {
+        val manifest = Manifest(
+            emptyList(),
+            listOf(ManifestPoem("p", "T", "Collected/T.txt", BackupFormat.sha256("x"), 5L, null, emptyList())),
+        )
+        val poems = listOf(app("p", "x", 5L))
+        val ours = listOf(BackupFormat.manifestName, "Collected", "Collected/T.txt", "Collected/.nomedia")
+
+        assertEquals(BackupFolderCheck.Verdict.Safe, BackupFolderCheck.verdict(ours, manifest, poems))
+        assertEquals(BackupFolderCheck.Verdict.NotEmpty, BackupFolderCheck.verdict(ours + "Collected/diary.txt", manifest, poems))
+    }
+
 }

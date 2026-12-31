@@ -25,13 +25,17 @@ data class Manifest(val books: List<BackupBook>, val poems: List<ManifestPoem>)
  * What a backup folder holds: one `.txt` file per poem with the poem's text, and one manifest,
  * [manifestName], that says which poem each file is and carries everything else (titles, tags,
  * books). The poem's id, not its title, identifies it: titles may repeat and change. The text files
- * are named `Title [id].txt` so the folder can be read by hand; only the manifest is trusted.
+ * are named `Title [id].txt` so the folder can be read by hand; only the manifest is trusted. Those of
+ * collected poems are in the subfolder [collectedFolder], so they are not mistaken for the user's own.
  */
 object BackupFormat {
     const val manifestName = "poetrybook-backup.json"
 
     /** The manifest as it was before the last backup: a second copy, so one cut short can't leave no readable manifest. */
     const val previousManifestName = "poetrybook-backup.previous.json"
+
+    /** The subfolder of the collected poems' files. The only one the backup makes. */
+    const val collectedFolder = "Collected"
 
     private const val formatVersion = 2
     private const val maxTitleLength = 60
@@ -46,7 +50,8 @@ object BackupFormat {
 
     /**
      * The file name of each poem, by poem id: its title made safe for a file name, then its short
-     * id. If two poems still end up with one name, those get their whole id.
+     * id. If two poems still end up with one name, those get their whole id. A collected poem's name
+     * starts with its folder, `Collected/`.
      */
     fun fileNames(poems: List<BackupPoem>): Map<String, String> {
         val short = poems.associate { it.id to fileName(it, it.id.filter(Char::isLetterOrDigit).take(shortIdLength)) }
@@ -57,7 +62,10 @@ object BackupFormat {
         }
     }
 
-    private fun fileName(poem: BackupPoem, idPart: String): String = "${safeTitle(poem.title)} [$idPart].txt"
+    private fun fileName(poem: BackupPoem, idPart: String): String {
+        val folder = if (poem.shelf == Shelf.Collected) "$collectedFolder/" else ""
+        return "$folder${safeTitle(poem.title)} [$idPart].txt"
+    }
 
     private fun safeTitle(title: String): String {
         val safe = title.replace(unsafeCharacters, "_").trim { it == ' ' || it == '.' }.take(maxTitleLength).trim()

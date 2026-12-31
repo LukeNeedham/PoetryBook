@@ -1,5 +1,6 @@
 package com.lukeneedham.poetrybook.data.backup
 
+import com.lukeneedham.poetrybook.data.Shelf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -38,6 +39,25 @@ class BackupWriterTest {
     private val sun = poem("sun-0002", "Sun", "dry", tags = arrayOf("weather", "sea"))
 
     // --- Writing ---
+
+    @Test
+    fun `a collected poem's file is in the Collected folder`() {
+        backUp(rain, sun.copy(shelf = Shelf.Collected))
+
+        assertEquals("Rain [rain0001].txt", fileOf("rain-0001"))
+        assertEquals("Collected/Sun [sun0002].txt", fileOf("sun-0002"))
+        assertEquals("dry", storage.files.getValue("Collected/Sun [sun0002].txt"))
+    }
+
+    @Test
+    fun `a collected poem's file at the top of the folder is moved into Collected`() {
+        backUp(sun)
+
+        backUp(sun.copy(shelf = Shelf.Collected), at = 200L)
+
+        assertFalse("Sun [sun0002].txt" in storage.files)
+        assertEquals("dry", storage.files.getValue("Collected/Sun [sun0002].txt"))
+    }
 
     @Test
     fun `the first backup writes a file for each poem and a manifest that lists them`() {

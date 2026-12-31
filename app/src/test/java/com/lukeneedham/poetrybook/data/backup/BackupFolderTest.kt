@@ -23,6 +23,18 @@ class BackupFolderTest {
     }
 
     @Test
+    fun `the files in the Collected folder are listed with it, and no other folder is read`() {
+        val provider = Robolectric.buildContentProvider(FakeDocumentsProvider::class.java).create("tree.docs").get()
+        provider.file(provider.root, "Rain.txt")
+        provider.file(provider.dir(provider.root, "Collected"), "Hope.txt")
+        provider.file(provider.dir(provider.root, "Other things"), "notes.txt")
+
+        val names = BackupFolder(context, Uri.parse("content://tree.docs/tree/root")).list().map { it.name }
+
+        assertEquals(listOf("Rain.txt", "Collected", "Other things", "Collected/Hope.txt"), names)
+    }
+
+    @Test
     fun `a folder the provider no longer knows is missing`() {
         // A real document provider answers a deleted folder with no cursor, not with an error.
         val folder = BackupFolder(context, Uri.parse("content://fake.docs/tree/deleted"))

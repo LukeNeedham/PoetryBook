@@ -20,7 +20,8 @@ description: |
   you restore them or delete them for good.
 
   Every poem is also copied to a backup folder you choose, outside the app, a few seconds after each change, so your poems survive the
-  app being deleted. The app asks for that folder when it opens and can't be used without it. The folder must be empty (or hold only this
+  app being deleted. Collected poems
+  go in a `Collected` folder inside it. The app asks for that folder when it opens and can't be used without it. The folder must be empty (or hold only this
   app's own backup), so a backup never writes over anything else. Poems are put back from a backup with *Restore from a backup*, a separate
   action: choosing a folder never reads poems out of it.
 
