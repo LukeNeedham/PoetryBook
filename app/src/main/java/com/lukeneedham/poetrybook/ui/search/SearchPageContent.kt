@@ -1,8 +1,6 @@
 package com.lukeneedham.poetrybook.ui.search
 
 import androidx.compose.foundation.background
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +8,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -44,14 +41,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lukeneedham.poetrybook.R
-import com.lukeneedham.poetrybook.data.Book
 import com.lukeneedham.poetrybook.data.SearchPoem
+import com.lukeneedham.poetrybook.data.SearchTag
 import com.lukeneedham.poetrybook.data.searchPoems
-import com.lukeneedham.poetrybook.ui.shelf.BookCoverFace
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
-
-/** How wide the book beside each result is; its height follows the shelf's proportions. */
-private val SearchBookWidth = 54.dp
 
 /** [all] is every poem to search, or null while they are still being read. */
 @Composable
@@ -129,30 +122,7 @@ internal fun SearchPageContent(
         }
         LazyColumn(Modifier.fillMaxSize()) {
             items(results.orEmpty(), key = { it.id }) { poem ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpenPoem(poem) }
-                        .padding(horizontal = 24.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = poem.title.ifBlank { stringResource(R.string.untitled) },
-                        style = TextStyle(fontFamily = AppTheme.current.typefaces.poem, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.15.sp).copy(fontStyle = if (poem.title.isBlank()) FontStyle.Italic else FontStyle.Normal,
-                        ),
-                        color = if (poem.title.isBlank()) colors.paper.faintText else colors.paper.text,
-                        modifier = Modifier.weight(1f).padding(end = 12.dp),
-                    )
-                    // The same cover the bookshelf draws, just narrow: its name and spine scale down with it.
-                    // A poem in no book has no cover.
-                    if (poem.bookId != null) {
-                        BookCoverFace(
-                            book = Book(id = poem.bookId, name = poem.bookName, poemCount = 0, color = poem.bookColor),
-                            modifier = Modifier.width(SearchBookWidth),
-                            showCount = false,
-                        )
-                    }
-                }
+                SearchResultRow(poem = poem, onClick = { onOpenPoem(poem) })
             }
         }
     }
@@ -164,8 +134,8 @@ private fun Preview() {
     AppTheme {
         SearchPageContent(
             all = listOf(
-                SearchPoem("1", "a", "Love poems", "Evening", "The light goes slowly"),
-                SearchPoem("2", "b", "Winter", "First frost", "Silver on the grass"),
+                SearchPoem("1", "a", "Evening", "The light goes slowly", listOf(SearchTag("a", "Love poems"))),
+                SearchPoem("2", "b", "First frost", "Silver on the grass", listOf(SearchTag("b", "Winter"))),
             ),
             onBack = {},
             onOpenPoem = {},

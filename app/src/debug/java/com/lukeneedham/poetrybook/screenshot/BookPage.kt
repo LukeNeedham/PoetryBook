@@ -23,6 +23,7 @@ private fun BookPageScreenshot() {
             selectedTagIds = emptySet(),
             poemToShow = null,
             onPoemShown = {},
+            onPageShown = {},
             loadedHistory = { null },
             loadedNotes = { null },
             trackHistory = {},

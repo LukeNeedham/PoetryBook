@@ -5,7 +5,7 @@ import org.junit.Test
 
 class PoemSearchTest {
     private fun poem(title: String, body: String = "", id: String = title) =
-        SearchPoem(id, "book", "Book", title, body)
+        SearchPoem(id, "book", title, body)
 
     private fun titles(poems: List<SearchPoem>) = poems.map { it.title }
 

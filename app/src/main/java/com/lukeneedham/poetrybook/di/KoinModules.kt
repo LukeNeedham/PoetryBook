@@ -4,6 +4,7 @@ import com.lukeneedham.poetrybook.RootCoordinator
 import com.lukeneedham.poetrybook.data.BackupRepository
 import com.lukeneedham.poetrybook.data.HistoryRepository
 import com.lukeneedham.poetrybook.data.PoetryRepository
+import com.lukeneedham.poetrybook.data.ReadingPlaces
 import com.lukeneedham.poetrybook.ui.bin.BinPoemViewModel
 import com.lukeneedham.poetrybook.ui.bin.BinViewModel
 import com.lukeneedham.poetrybook.ui.book.BookViewModel
@@ -23,6 +24,7 @@ object KoinModules {
     private val data = module {
         single { PoetryRepository(androidContext()) }
         singleOf(::HistoryRepository)
+        singleOf(::ReadingPlaces)
         single { BackupRepository(androidContext(), get()) }
         singleOf(::RootCoordinator)
     }
@@ -32,7 +34,7 @@ object KoinModules {
         viewModelOf(::ShelfViewModel)
         viewModelOf(::SettingsViewModel)
         viewModelOf(::BinViewModel)
-        viewModel { (bookId: String, poemToShow: String?) -> BookViewModel(bookId, poemToShow, get(), get()) }
+        viewModel { (bookId: String, poemToShow: String?) -> BookViewModel(bookId, poemToShow, get(), get(), get()) }
         viewModel { (poemId: String?) -> EditPoemViewModel(poemId, get()) }
         viewModel { (poemId: String) -> HistoryViewModel(poemId, get(), get()) }
         viewModel { (poemId: String) -> BinPoemViewModel(poemId, get()) }

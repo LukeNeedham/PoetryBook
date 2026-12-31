@@ -48,7 +48,7 @@ import com.lukeneedham.poetrybook.ui.theme.AppTheme
 
 /**
  * [poems] are the open book's poems. [poemToShow] is a poem to turn to once, which [onPoemShown]
- * clears. [onDeletePoem] returns the index of the page to show instead, and so does [onCloseTags],
+ * clears. [onPageShown] says which poem's page is on show, null for the contents page. [onDeletePoem] returns the index of the page to show instead, and so does [onCloseTags],
  * if the poem left the book, else it returns null. [tags] are all the books, and [selectedTagIds]
  * the ones the poem [taggedPoemId], whose tags are being chosen, has the tag of.
  */
@@ -61,6 +61,7 @@ internal fun BookPageContent(
     selectedTagIds: Set<String>,
     poemToShow: String?,
     onPoemShown: () -> Unit,
+    onPageShown: (poemId: String?) -> Unit,
     loadedHistory: (String) -> HistoryList?,
     loadedNotes: (String) -> String?,
     trackHistory: suspend (String) -> Unit,
@@ -80,7 +81,8 @@ internal fun BookPageContent(
     onOpenVersion: (poemId: String, createdAt: Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pageState = rememberPageTurnState()
+    // Starts on the poem to show, so the contents page is not on screen first.
+    val pageState = rememberPageTurnState(initialPage = poems.indexOfFirst { it.id == poemToShow } + 1)
     var editing by rememberSaveable { mutableStateOf(false) }
     var contentsOpen by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
@@ -120,6 +122,10 @@ internal fun BookPageContent(
         if (index >= 0) pageState.snapTo(index + 1)
         onPoemShown()
     }
+
+    // Page 0, the contents page, has no poem.
+    val shownPoemId = poemAt(pageState.currentPage)?.id
+    LaunchedEffect(shownPoemId) { onPageShown(shownPoemId) }
 
     BackHandler(enabled = editing) { stopEditing() }
 
@@ -327,6 +333,7 @@ private fun Preview() {
             selectedTagIds = emptySet(),
             poemToShow = null,
             onPoemShown = {},
+            onPageShown = {},
             loadedHistory = { null },
             loadedNotes = { null },
             trackHistory = {},

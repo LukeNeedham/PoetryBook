@@ -1,16 +1,23 @@
 package com.lukeneedham.poetrybook.data
 
 /**
- * A poem as the search sees it: its current title and text, and one of the books it is in. A poem
- * with no live book has a null [bookId] and an empty [bookName].
+ * A poem as the search sees it: its current title and text, and its [tags] by name. [bookId] is a
+ * book to open it in, or null if it is in no live book. That may be the book Other, which is not a
+ * tag, so it is never in [tags].
  */
 data class SearchPoem(
     val id: String,
     val bookId: String?,
-    val bookName: String,
     val title: String,
     val body: String,
-    val bookColor: Int? = null,
+    val tags: List<SearchTag> = emptyList(),
+)
+
+/** A tag of a poem in the search: the book's name and the cover colour (ARGB) chosen for it, or null. */
+data class SearchTag(
+    val bookId: String,
+    val name: String,
+    val color: Int? = null,
 )
 
 /**
