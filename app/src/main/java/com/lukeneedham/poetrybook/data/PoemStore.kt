@@ -185,7 +185,13 @@ class PoemStore(
 
     /** Every live poem on the shelf, for searching. */
     suspend fun searchablePoems(): List<SearchPoem> =
-        poems.searchable().map { SearchPoem(it.id, it.bookId, it.bookName.orEmpty(), it.title, it.body, it.bookColor) }
+        poems.searchable().groupBy { it.id }.values.map { rows ->
+            val poem = rows.first()
+            val tags = rows.mapNotNull { row ->
+                row.bookId?.takeIf { it != OtherBookId }?.let { SearchTag(it, row.bookName.orEmpty(), row.bookColor) }
+            }
+            SearchPoem(poem.id, poem.bookId, poem.title, poem.body, tags)
+        }
 
     suspend fun notes(poemId: String): String = poems.notes(poemId).orEmpty()
 

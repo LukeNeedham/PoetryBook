@@ -1,0 +1,15 @@
+{
+  "type": "llm",
+  "session": "https://claude.ai/code/session_011Hqj262CweDfBi1x11WZUY",
+  "description": "Two tester feedback items.\n\n- **Search results** are now the poem's title with its tags below as pills, each in its tag's colour. The book cover is gone. *Other* is not a tag, so a poem with no tags shows only its title.\n- **Reading place:** a book opens again on the page you left it on. It is held in memory only (`ReadingPlaces`), so after an app restart books open on the contents page. A search result still opens on the poem it found.\n\nNo UI flow tests were added: the app has none yet, and it sits behind the backup-folder gate, which needs the system folder picker to get past. Unit tests cover the tags in search and the reading places.",
+  "testing": [
+    "Open search. Check that each result shows the poem's title with its tags as coloured pills underneath, and no book cover.",
+    "In search, find a poem with two or more tags. Check that it shows one pill for each tag, in the same colours as those books on the shelf.",
+    "In search, find a poem with no tags. Check that it shows only its title, with no *Other* pill.",
+    "Tap a search result. Check that the book opens on that poem.",
+    "Open a book, turn to the third page, go back and open the same book again. Check that it opens on the third page.",
+    "Open a different book you have not read since opening the app. Check that it opens on its contents page.",
+    "Open a book, turn back to its contents page, go back and open it again. Check that it opens on the contents page.",
+    "Open a book, turn to a poem, then close the app completely and start it again. Open that book and check that it opens on the contents page."
+  ]
+}

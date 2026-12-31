@@ -243,7 +243,17 @@ class PoemStoreTagsTest : DatabaseTestBase() {
 
         assertEquals(1, found.size)
         assertEquals(one, found.single().bookId)
-        assertEquals("Alpha", found.single().bookName)
+        assertEquals(listOf("Alpha", "Beta"), found.single().tags.map { it.name })
+    }
+
+    @Test
+    fun `the book Other is not a tag in the search`() = test {
+        store.savePoem(Poem(newId(), "Loose", "text"), emptySet())
+
+        val found = store.searchablePoems().single()
+
+        assertEquals(OtherBookId, found.bookId)
+        assertEquals(emptyList<SearchTag>(), found.tags)
     }
 
     @Test
