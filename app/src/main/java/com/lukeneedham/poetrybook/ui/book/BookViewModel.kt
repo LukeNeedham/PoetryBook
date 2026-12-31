@@ -14,6 +14,7 @@ import com.lukeneedham.poetrybook.data.HistoryList
 import com.lukeneedham.poetrybook.data.HistoryRepository
 import com.lukeneedham.poetrybook.data.Poem
 import com.lukeneedham.poetrybook.data.PoetryRepository
+import com.lukeneedham.poetrybook.data.ReadingPlaces
 import com.lukeneedham.poetrybook.data.db.OtherBookName
 import com.lukeneedham.poetrybook.data.sortedFor
 import kotlinx.coroutines.flow.first
@@ -31,6 +32,7 @@ class BookViewModel(
     poemToShow: String?,
     private val poetry: PoetryRepository,
     private val history: HistoryRepository,
+    private val places: ReadingPlaces,
 ) : ViewModel() {
 
     /** True once the book's poems have been read. */
@@ -68,8 +70,8 @@ class BookViewModel(
     var selectedTagIds: Set<String> by mutableStateOf(emptySet())
         private set
 
-    /** A poem a search result wants shown as soon as the book has opened, once. */
-    var poemToShow: String? by mutableStateOf(poemToShow)
+    /** The poem to open the book on, once: the one a search result wants, else the one the book was left on. */
+    var poemToShow: String? by mutableStateOf(poemToShow ?: places.poemId(bookId))
         private set
 
     init {
@@ -94,6 +96,9 @@ class BookViewModel(
     fun poemShown() {
         poemToShow = null
     }
+
+    /** The page of the poem [poemId] is on show, or the contents page if null. */
+    fun pageShown(poemId: String?) = places.remember(bookId, poemId)
 
     // --- Editing poems ---
 

@@ -214,8 +214,13 @@ class PoemStore(
 
     /** Every live poem on the [shelf], for searching. */
     suspend fun searchablePoems(shelf: Shelf = Shelf.Personal): List<SearchPoem> =
-        poems.searchable(collected = shelf == Shelf.Collected)
-            .map { SearchPoem(it.id, it.bookId, it.bookName.orEmpty(), it.title, it.body, it.bookColor, it.author) }
+        poems.searchable(collected = shelf == Shelf.Collected).groupBy { it.id }.values.map { rows ->
+            val poem = rows.first()
+            val tags = rows.mapNotNull { row ->
+                row.bookId?.takeIf { !Shelf.isOtherBookId(it) }?.let { SearchTag(it, row.bookName.orEmpty(), row.bookColor) }
+            }
+            SearchPoem(poem.id, poem.bookId, poem.title, poem.body, tags, poem.author)
+        }
 
     suspend fun notes(poemId: String): String = poems.notes(poemId).orEmpty()
 

@@ -372,12 +372,12 @@ private fun CoverBox(
 }
 
 /**
- * A book as the shelf shows it: its cover with the name centred on it and, if [showCount], how
- * many poems it holds. Everything scales with the width the cover is given, so a small one in a
+ * A book as the shelf shows it: its cover with the name centred on it and how many poems it
+ * holds. Everything scales with the width the cover is given, so a small one in a
  * dialog looks like the shelf's, only smaller.
  */
 @Composable
-internal fun BookCoverFace(book: Book, modifier: Modifier = Modifier, showCount: Boolean = true) {
+internal fun BookCoverFace(book: Book, modifier: Modifier = Modifier) {
     CoverBox(color = coverColor(book), modifier = modifier) { scale ->
         val padding = coverTitlePadding(scale)
         Text(
@@ -389,18 +389,16 @@ internal fun BookCoverFace(book: Book, modifier: Modifier = Modifier, showCount:
                 .align(Alignment.Center)
                 .then(padding),
         )
-        if (showCount) {
-            val countStyle = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp)
-            Text(
-                text = pluralStringResource(R.plurals.poem_count, book.poemCount, book.poemCount),
-                style = countStyle.scaledBy(scale),
-                color = CoverTextColor.copy(alpha = 0.75f),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .then(padding)
-                    .padding(bottom = 12.dp * scale),
-            )
-        }
+        val countStyle = TextStyle(fontFamily = AppTheme.current.typefaces.body, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp)
+        Text(
+            text = pluralStringResource(R.plurals.poem_count, book.poemCount, book.poemCount),
+            style = countStyle.scaledBy(scale),
+            color = CoverTextColor.copy(alpha = 0.75f),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .then(padding)
+                .padding(bottom = 12.dp * scale),
+        )
     }
 }
 

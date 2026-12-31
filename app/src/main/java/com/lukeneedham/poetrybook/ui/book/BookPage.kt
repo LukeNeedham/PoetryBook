@@ -84,6 +84,7 @@ fun BookPage(
         selectedTagIds = viewModel.selectedTagIds,
         poemToShow = viewModel.poemToShow,
         onPoemShown = viewModel::poemShown,
+        onPageShown = viewModel::pageShown,
         loadedHistory = viewModel::loadedHistory,
         loadedNotes = viewModel::loadedNotes,
         trackHistory = viewModel::trackHistory,

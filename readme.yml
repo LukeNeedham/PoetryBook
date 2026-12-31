@@ -15,7 +15,8 @@ description: |
   Books sit on a shelf, each a cover you can rename and recolour. A book is a tag, so it is there only while a poem has it: a poem is written on a page
   of its own, outside any book, where you choose its tags, and it is in every book it has the tag of. A poem with no tag is in the book Other. The first book
   on the shelf is always the new poem book, which opens that page. A contents sheet drops from the top
-  to jump to any poem. Saving an edit of your own poem keeps a new version of it, so its history lists every earlier version to
+  to jump to any poem. A book opens again on the page you left it on, until the app restarts. Search lists poems
+  by title, each with its tags. Saving an edit of your own poem keeps a new version of it, so its history lists every earlier version to
   read and copy, and a notepad beside the poem holds rhymes and ideas. Deleted poems wait in the bin until
   you restore them or delete them for good.
 

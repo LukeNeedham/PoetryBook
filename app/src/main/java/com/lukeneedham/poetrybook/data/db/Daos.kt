@@ -25,8 +25,8 @@ data class PoemRow(
 )
 
 /**
- * A live poem with its latest version, for searching, and one of its live books (the first by
- * name), or none if it has no tag.
+ * A live poem with its latest version, for searching, and one of its live books. A poem in several
+ * books has a row for each, and a poem in none has one row without a book.
  */
 data class SearchRow(
     val id: String,
@@ -195,13 +195,13 @@ interface PoemDao {
     @Query("DELETE FROM poem_books WHERE poemId = :poemId AND bookId = :bookId")
     suspend fun removePlacement(poemId: String, bookId: String)
 
-    /** Every live poem of the shelf (collected or not), with its latest version and one of its live books. */
+    /** Every live poem of the shelf (collected or not) with its latest version, once for each of its live books, books by name. */
     @Query(
-        "SELECT p.id, b.id AS bookId, MIN(b.name) AS bookName, b.color AS bookColor, v.title, v.body, p.author FROM poems p " +
+        "SELECT p.id, b.id AS bookId, b.name AS bookName, b.color AS bookColor, v.title, v.body, p.author FROM poems p " +
             "JOIN poem_versions v ON v.poemId = p.id AND $LATEST " +
             "LEFT JOIN poem_books pb ON pb.poemId = p.id AND pb.position IS NOT NULL " +
             "LEFT JOIN books b ON b.id = pb.bookId " +
-            "WHERE p.deletedAt IS NULL AND (p.shelf = 'Collected') = :collected GROUP BY p.id",
+            "WHERE p.deletedAt IS NULL AND (p.shelf = 'Collected') = :collected ORDER BY p.id, b.name",
     )
     suspend fun searchable(collected: Boolean): List<SearchRow>
 
