@@ -4,13 +4,13 @@
   "demo": "Read a collected poem",
   "video": {
     "width": 720,
-    "height": 1280,
-    "durationMs": 7200
+    "height": 1600,
+    "durationMs": 7333
   },
   "steps": [
     {
       "startMs": 501,
-      "endMs": 2372,
+      "endMs": 2400,
       "kind": "tap",
       "caption": "Tap: Other book",
       "tag": "ShelfPage.book.Other",
@@ -22,8 +22,8 @@
       }
     },
     {
-      "startMs": 2372,
-      "endMs": 4224,
+      "startMs": 2400,
+      "endMs": 4395,
       "kind": "tap",
       "caption": "Tap: Autumn in contents",
       "tag": "BookPage.contentsRow.Autumn",
@@ -35,8 +35,8 @@
       }
     },
     {
-      "startMs": 4224,
-      "endMs": 5784,
+      "startMs": 4395,
+      "endMs": 5951,
       "kind": "assert",
       "caption": "See: Author of the poem",
       "tag": "BookPage.author",
@@ -48,8 +48,8 @@
       }
     },
     {
-      "startMs": 5784,
-      "endMs": 7200,
+      "startMs": 5951,
+      "endMs": 7333,
       "kind": "assert",
       "caption": "See no: History button",
       "tag": "BookPage.history"

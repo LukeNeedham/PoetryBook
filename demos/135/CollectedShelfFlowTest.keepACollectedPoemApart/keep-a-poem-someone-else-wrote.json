@@ -4,13 +4,13 @@
   "demo": "Keep a poem someone else wrote",
   "video": {
     "width": 720,
-    "height": 1280,
+    "height": 1600,
     "durationMs": 18067
   },
   "steps": [
     {
-      "startMs": 504,
-      "endMs": 2362,
+      "startMs": 502,
+      "endMs": 2484,
       "kind": "tap",
       "caption": "Tap: Collected shelf tab",
       "tag": "ShelfPage.collectedTab",
@@ -22,8 +22,8 @@
       }
     },
     {
-      "startMs": 2362,
-      "endMs": 4811,
+      "startMs": 2484,
+      "endMs": 4634,
       "kind": "tap",
       "caption": "Tap: New poem book",
       "tag": "ShelfPage.newPoem",
@@ -35,8 +35,8 @@
       }
     },
     {
-      "startMs": 4811,
-      "endMs": 6922,
+      "startMs": 4634,
+      "endMs": 6617,
       "kind": "type",
       "caption": "Type in: Title field",
       "tag": "EditPoemPage.titleField",
@@ -48,8 +48,8 @@
       }
     },
     {
-      "startMs": 6922,
-      "endMs": 8728,
+      "startMs": 6617,
+      "endMs": 8452,
       "kind": "type",
       "caption": "Type in: Author field",
       "tag": "EditPoemPage.authorField",
@@ -61,8 +61,8 @@
       }
     },
     {
-      "startMs": 8728,
-      "endMs": 10647,
+      "startMs": 8452,
+      "endMs": 10381,
       "kind": "type",
       "caption": "Type in: Poem text field",
       "tag": "EditPoemPage.bodyField",
@@ -74,8 +74,8 @@
       }
     },
     {
-      "startMs": 10647,
-      "endMs": 12495,
+      "startMs": 10381,
+      "endMs": 12399,
       "kind": "type",
       "caption": "Type in: New tag field",
       "tag": "EditPoemPage.newTagField",
@@ -87,8 +87,8 @@
       }
     },
     {
-      "startMs": 12495,
-      "endMs": 14351,
+      "startMs": 12399,
+      "endMs": 14284,
       "kind": "tap",
       "caption": "Tap: Add tag button",
       "tag": "EditPoemPage.addTag",
@@ -100,8 +100,8 @@
       }
     },
     {
-      "startMs": 14351,
-      "endMs": 16645,
+      "startMs": 14284,
+      "endMs": 16613,
       "kind": "tap",
       "caption": "Tap: Save button",
       "tag": "EditPoemPage.save",
@@ -113,7 +113,7 @@
       }
     },
     {
-      "startMs": 16645,
+      "startMs": 16613,
       "endMs": 18067,
       "kind": "assert",
       "caption": "See: Birds book",

@@ -4,13 +4,13 @@
   "demo": "Its book is not on Personal",
   "video": {
     "width": 720,
-    "height": 1280,
+    "height": 1600,
     "durationMs": 4867
   },
   "steps": [
     {
-      "startMs": 502,
-      "endMs": 2213,
+      "startMs": 508,
+      "endMs": 2241,
       "kind": "tap",
       "caption": "Tap: Personal shelf tab",
       "tag": "ShelfPage.personalTab",
@@ -22,7 +22,7 @@
       }
     },
     {
-      "startMs": 2213,
+      "startMs": 2241,
       "endMs": 4867,
       "kind": "assert",
       "caption": "See no: Birds book",

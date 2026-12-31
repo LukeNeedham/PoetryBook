@@ -1,7 +1,7 @@
 {
   "version": 1,
   "pr": 135,
-  "commit": "cc8a39a882c3f0096b51b841a50bbc8ab0375949",
+  "commit": "37d2e29c2c21f26256b0a7840d815729477d5e80",
   "repo": "LukeNeedham/PoetryBook",
   "clips": [
     {
@@ -28,7 +28,7 @@
       "demo": "Read a collected poem",
       "file": "CollectedShelfFlowTest.readACollectedPoem/read-a-collected-poem.mp4",
       "timeline": "CollectedShelfFlowTest.readACollectedPoem/read-a-collected-poem.json",
-      "durationSec": 7.2,
+      "durationSec": 7.33,
       "steps": 4
     },
     {
@@ -37,7 +37,7 @@
       "demo": "Search one shelf at a time",
       "file": "CollectedShelfFlowTest.searchOneShelfAtATime/search-one-shelf-at-a-time.mp4",
       "timeline": "CollectedShelfFlowTest.searchOneShelfAtATime/search-one-shelf-at-a-time.json",
-      "durationSec": 14.17,
+      "durationSec": 14.2,
       "steps": 8
     }
   ]

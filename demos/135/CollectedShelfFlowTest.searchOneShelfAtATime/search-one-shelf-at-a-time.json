@@ -4,13 +4,13 @@
   "demo": "Search one shelf at a time",
   "video": {
     "width": 720,
-    "height": 1280,
-    "durationMs": 14167
+    "height": 1600,
+    "durationMs": 14200
   },
   "steps": [
     {
       "startMs": 501,
-      "endMs": 2548,
+      "endMs": 2334,
       "kind": "tap",
       "caption": "Tap: Search button",
       "tag": "ShelfPage.search",
@@ -22,8 +22,8 @@
       }
     },
     {
-      "startMs": 2548,
-      "endMs": 4298,
+      "startMs": 2334,
+      "endMs": 4028,
       "kind": "type",
       "caption": "Type in: Search field",
       "tag": "SearchPage.field",
@@ -35,8 +35,8 @@
       }
     },
     {
-      "startMs": 4298,
-      "endMs": 5865,
+      "startMs": 4028,
+      "endMs": 5600,
       "kind": "assert",
       "caption": "See: Daffodils result",
       "tag": "SearchPage.result.Daffodils",
@@ -44,18 +44,18 @@
         "left": 0.0,
         "top": 0.1158,
         "right": 1.0,
-        "bottom": 0.2146
+        "bottom": 0.1629
       }
     },
     {
-      "startMs": 5865,
-      "endMs": 7651,
+      "startMs": 5600,
+      "endMs": 7529,
       "kind": "back",
       "caption": "Go back"
     },
     {
-      "startMs": 7651,
-      "endMs": 9327,
+      "startMs": 7529,
+      "endMs": 9204,
       "kind": "tap",
       "caption": "Tap: Personal shelf tab",
       "tag": "ShelfPage.personalTab",
@@ -67,8 +67,8 @@
       }
     },
     {
-      "startMs": 9327,
-      "endMs": 11082,
+      "startMs": 9204,
+      "endMs": 11054,
       "kind": "tap",
       "caption": "Tap: Search button",
       "tag": "ShelfPage.search",
@@ -80,8 +80,8 @@
       }
     },
     {
-      "startMs": 11082,
-      "endMs": 12764,
+      "startMs": 11054,
+      "endMs": 12795,
       "kind": "type",
       "caption": "Type in: Search field",
       "tag": "SearchPage.field",
@@ -93,8 +93,8 @@
       }
     },
     {
-      "startMs": 12764,
-      "endMs": 14167,
+      "startMs": 12795,
+      "endMs": 14200,
       "kind": "assert",
       "caption": "See no: Daffodils result",
       "tag": "SearchPage.result.Daffodils"
