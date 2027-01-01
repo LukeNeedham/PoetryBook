@@ -1,5 +1,6 @@
 package com.lukeneedham.poetrybook.screenshot
 
+import com.lukeneedham.poetrybook.data.Shelf
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.lukeneedham.poetrybook.data.Book
@@ -18,6 +19,7 @@ private fun BookPageScreenshot() {
                 Poem("2", "Frost", "Silver on the grass\nbefore anyone is awake."),
             ),
             currentBookId = "a",
+            shelf = Shelf.Personal,
             tags = listOf(Book("a", "Love poems", 2), Book("b", "Winter", 1)),
             taggedPoemId = null,
             selectedTagIds = emptySet(),
@@ -33,6 +35,7 @@ private fun BookPageScreenshot() {
             onCommit = {},
             onTitleChange = { _, _ -> },
             onBodyChange = { _, _ -> },
+            onAuthorChange = { _, _ -> },
             onMovePoem = { _, _ -> },
             onOpenTags = {},
             onToggleTag = {},

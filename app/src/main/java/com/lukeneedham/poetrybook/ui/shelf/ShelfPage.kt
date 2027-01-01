@@ -1,5 +1,6 @@
 package com.lukeneedham.poetrybook.ui.shelf
 
+import com.lukeneedham.poetrybook.data.Shelf
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -99,27 +100,29 @@ import com.lukeneedham.poetrybook.data.BookSort
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
 import org.koin.compose.viewmodel.koinViewModel
 
-/** The bookshelf. [onOpenBook] is called with the book to open. */
+/** The bookshelf. [onOpenBook] is called with the book to open; a new poem and a search are of the shelf on show. */
 @Composable
 fun ShelfPage(
     onOpenBook: (bookId: String) -> Unit,
-    onNewPoem: () -> Unit,
+    onNewPoem: (Shelf) -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenSearch: () -> Unit,
+    onOpenSearch: (Shelf) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<ShelfViewModel>()
     ShelfPageContent(
+        shelf = viewModel.shelf,
+        onShelfChange = viewModel::showShelf,
         books = viewModel.shelfBooks,
         sort = viewModel.bookSort,
         columns = viewModel.shelfColumns,
         onColumnsChange = viewModel::changeShelfColumns,
         onSortChange = viewModel::sortBooks,
         onOpenBook = { book -> onOpenBook(book.id) },
-        onNewPoem = onNewPoem,
+        onNewPoem = { onNewPoem(viewModel.shelf) },
         onEditBook = viewModel::editBook,
         onOpenSettings = onOpenSettings,
-        onOpenSearch = onOpenSearch,
+        onOpenSearch = { onOpenSearch(viewModel.shelf) },
         modifier = modifier,
     )
 }

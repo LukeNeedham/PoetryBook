@@ -1,5 +1,7 @@
 package com.lukeneedham.poetrybook.ui.book
 
+import com.lukeneedham.common.uitag.testTag
+import com.lukeneedham.poetrybook.data.Shelf
 import android.content.Context
 import androidx.compose.ui.unit.sp
 import android.content.Intent
@@ -50,12 +52,14 @@ import com.lukeneedham.poetrybook.ui.theme.AppTheme
  * [poems] are the open book's poems. [poemToShow] is a poem to turn to once, which [onPoemShown]
  * clears. [onPageShown] says which poem's page is on show, null for the contents page. [onDeletePoem] returns the index of the page to show instead, and so does [onCloseTags],
  * if the poem left the book, else it returns null. [tags] are all the books, and [selectedTagIds]
- * the ones the poem [taggedPoemId], whose tags are being chosen, has the tag of.
+ * the ones the poem [taggedPoemId], whose tags are being chosen, has the tag of. A book of the
+ * collected [shelf] has no history.
  */
 @Composable
 internal fun BookPageContent(
     poems: List<Poem>,
     currentBookId: String?,
+    shelf: Shelf,
     tags: List<Book>,
     taggedPoemId: String?,
     selectedTagIds: Set<String>,
@@ -71,6 +75,7 @@ internal fun BookPageContent(
     onCommit: (String) -> Unit,
     onTitleChange: (poemId: String, title: String) -> Unit,
     onBodyChange: (poemId: String, body: String) -> Unit,
+    onAuthorChange: (poemId: String, author: String) -> Unit,
     onMovePoem: (from: Int, to: Int) -> Unit,
     onOpenTags: (poemId: String) -> Unit,
     onToggleTag: (bookId: String) -> Unit,
@@ -89,6 +94,7 @@ internal fun BookPageContent(
     var historyOpen by rememberSaveable { mutableStateOf(false) }
     var notepadOpen by rememberSaveable { mutableStateOf(false) }
     var bodyFocusSignal by rememberSaveable { mutableIntStateOf(0) }
+    val hasHistory = shelf == Shelf.Personal
     var shownBook by rememberSaveable { mutableStateOf(currentBookId) }
     val focusManager = LocalFocusManager.current
     val context = LocalContext.current
@@ -144,6 +150,9 @@ internal fun BookPageContent(
                 hasPoem = currentPoem != null,
                 canShare = currentPoem != null && !currentPoem.isBlank,
                 onShare = { currentPoem?.let { sharePoem(context, it) } },
+                showHistory = hasHistory,
+                historyModifier = Modifier.testTag(BookPageTags.history),
+                editModifier = Modifier.testTag(BookPageTags.edit),
                 onOpenHistory = {
                     if (!pageState.isTurning) {
                         stopEditing()
@@ -182,6 +191,7 @@ internal fun BookPageContent(
                         onSelect = { poemIndex ->
                             if (!pageState.isTurning) pageState.animateTo(poemIndex + 1)
                         },
+                        rowModifier = { Modifier.testTag(BookPageTags.contentsRow(it.title)) },
                     )
                     return@PageTurnBook
                 }
@@ -201,6 +211,8 @@ internal fun BookPageContent(
                     },
                     onTitleChange = { onTitleChange(poem.id, it) },
                     onBodyChange = { onBodyChange(poem.id, it) },
+                    onAuthorChange = { onAuthorChange(poem.id, it) },
+                    authorModifier = Modifier.testTag(BookPageTags.author),
                 )
             }
         }
@@ -231,7 +243,7 @@ internal fun BookPageContent(
     // Work out the history of the poem on show as soon as it is shown, so the sheet opens ready.
     val historyPoem = poemAt(pageState.currentPage)
     val historyPoemId = historyPoem?.id
-    LaunchedEffect(historyPoemId) { historyPoemId?.let { trackHistory(it) } }
+    LaunchedEffect(historyPoemId) { if (hasHistory) historyPoemId?.let { trackHistory(it) } }
 
     if (historyOpen && historyPoem != null) {
         HistorySheet(
@@ -309,7 +321,8 @@ internal fun BookPageContent(
 
 /** Opens the share sheet with the poem's title and full text. */
 private fun sharePoem(context: Context, poem: Poem) {
-    val text = listOf(poem.title.trim(), poem.body.trim()).filter { it.isNotEmpty() }.joinToString("\n\n")
+    val author = poem.author.trim().let { if (it.isEmpty()) "" else context.getString(R.string.author_line, it) }
+    val text = listOf(poem.title.trim(), poem.body.trim(), author).filter { it.isNotEmpty() }.joinToString("\n\n")
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         if (poem.title.isNotBlank()) putExtra(Intent.EXTRA_SUBJECT, poem.title.trim())
@@ -328,6 +341,7 @@ private fun Preview() {
                 Poem("2", "Frost", "Silver on the grass"),
             ),
             currentBookId = "a",
+            shelf = Shelf.Personal,
             tags = listOf(Book("a", "Love poems", 2), Book("b", "Winter", 1)),
             taggedPoemId = null,
             selectedTagIds = emptySet(),
@@ -343,6 +357,7 @@ private fun Preview() {
             onCommit = {},
             onTitleChange = { _, _ -> },
             onBodyChange = { _, _ -> },
+            onAuthorChange = { _, _ -> },
             onMovePoem = { _, _ -> },
             onOpenTags = {},
             onToggleTag = {},

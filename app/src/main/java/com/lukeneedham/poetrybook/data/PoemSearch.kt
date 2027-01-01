@@ -11,6 +11,7 @@ data class SearchPoem(
     val title: String,
     val body: String,
     val tags: List<SearchTag> = emptyList(),
+    val author: String = "",
 )
 
 /** A tag of a poem in the search: the book's name and the cover colour (ARGB) chosen for it, or null. */

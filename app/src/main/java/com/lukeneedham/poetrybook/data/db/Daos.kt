@@ -12,6 +12,7 @@ data class BookRow(
     val color: Int?,
     val updatedAt: Long,
     val poemCount: Int,
+    val shelf: String,
 )
 
 /** A poem with its latest version. */
@@ -19,6 +20,8 @@ data class PoemRow(
     val id: String,
     val title: String,
     val body: String,
+    val shelf: String,
+    val author: String,
 )
 
 /**
@@ -32,6 +35,7 @@ data class SearchRow(
     val bookColor: Int?,
     val title: String,
     val body: String,
+    val author: String,
 )
 
 /** A poem, live or in the bin, with its latest version and when that was saved, for the backup. */
@@ -41,6 +45,8 @@ data class BackupPoemRow(
     val body: String,
     val modifiedAt: Long,
     val deletedAt: Long?,
+    val shelf: String,
+    val author: String,
 )
 
 /** A deleted poem with its latest version and the names of the books it was in, joined by commas. */
@@ -50,6 +56,8 @@ data class BinPoemRow(
     val body: String,
     val bookName: String,
     val deletedAt: Long,
+    val shelf: String,
+    val author: String,
 )
 
 /**
@@ -63,7 +71,7 @@ private const val LATEST = "v.createdAt = (SELECT MAX(createdAt) FROM poem_versi
 interface BookDao {
     /** The books on the shelf: those with at least one live poem. */
     @Query(
-        "SELECT b.id, b.name, b.color, b.updatedAt, " +
+        "SELECT b.id, b.name, b.color, b.updatedAt, b.shelf, " +
             "(SELECT COUNT(*) FROM poem_books pb WHERE pb.bookId = b.id AND pb.position IS NOT NULL) AS poemCount " +
             "FROM books b WHERE EXISTS (SELECT 1 FROM poem_books pb WHERE pb.bookId = b.id AND pb.position IS NOT NULL)",
     )
@@ -79,6 +87,9 @@ interface BookDao {
     @Query("SELECT * FROM books")
     suspend fun all(): List<BookEntity>
 
+    @Query("SELECT shelf FROM books WHERE id = :id")
+    suspend fun shelf(id: String): String?
+
     @Query("UPDATE books SET name = :name, color = :color WHERE id = :id")
     suspend fun edit(id: String, name: String, color: Int)
 
@@ -86,11 +97,11 @@ interface BookDao {
     suspend fun touch(id: String, at: Long)
 
     /**
-     * Removes the book if no poem, live or in the bin, has its tag any more. The book Other is
-     * never removed.
+     * Removes the book if no poem, live or in the bin, has its tag any more. The book Other of
+     * either shelf is never removed.
      */
     @Query(
-        "DELETE FROM books WHERE id = :id AND id <> '$OtherBookId' " +
+        "DELETE FROM books WHERE id = :id AND id NOT IN ('other', 'other-collected') " +
             "AND NOT EXISTS (SELECT 1 FROM poem_books WHERE bookId = :id)",
     )
     suspend fun deleteIfUnused(id: String)
@@ -111,7 +122,7 @@ interface PoemDao {
     suspend fun poem(id: String): PoemEntity?
 
     @Query(
-        "SELECT p.id, v.title, v.body FROM poems p " +
+        "SELECT p.id, v.title, v.body, p.shelf, p.author FROM poems p " +
             "JOIN poem_books pb ON pb.poemId = p.id " +
             "JOIN poem_versions v ON v.poemId = p.id AND $LATEST " +
             "WHERE pb.bookId = :bookId AND pb.position IS NOT NULL ORDER BY pb.position",
@@ -120,14 +131,14 @@ interface PoemDao {
 
     /** A poem with its latest version, in the bin or not. */
     @Query(
-        "SELECT p.id, v.title, v.body FROM poems p " +
+        "SELECT p.id, v.title, v.body, p.shelf, p.author FROM poems p " +
             "JOIN poem_versions v ON v.poemId = p.id AND $LATEST WHERE p.id = :id",
     )
     suspend fun row(id: String): PoemRow?
 
     /** Every poem, live or in the bin, with its latest version, for the backup. */
     @Query(
-        "SELECT p.id, v.title, v.body, v.createdAt AS modifiedAt, p.deletedAt FROM poems p " +
+        "SELECT p.id, v.title, v.body, v.createdAt AS modifiedAt, p.deletedAt, p.shelf, p.author FROM poems p " +
             "JOIN poem_versions v ON v.poemId = p.id AND $LATEST ORDER BY p.id",
     )
     suspend fun backupRows(): List<BackupPoemRow>
@@ -147,6 +158,16 @@ interface PoemDao {
 
     @Query("SELECT * FROM poem_versions WHERE poemId = :poemId AND createdAt = :createdAt")
     suspend fun version(poemId: String, createdAt: Long): PoemVersionEntity?
+
+    /** Overwrites the text of the version saved at [createdAt] and gives it the time [newCreatedAt]: for collected poems, which keep no history. */
+    @Query(
+        "UPDATE poem_versions SET createdAt = :newCreatedAt, title = :title, body = :body " +
+            "WHERE poemId = :poemId AND createdAt = :createdAt",
+    )
+    suspend fun overwriteVersion(poemId: String, createdAt: Long, newCreatedAt: Long, title: String, body: String)
+
+    @Query("UPDATE poems SET author = :author WHERE id = :id")
+    suspend fun setAuthor(id: String, author: String)
 
     @Query("SELECT notes FROM poems WHERE id = :id")
     suspend fun notes(id: String): String?
@@ -174,15 +195,15 @@ interface PoemDao {
     @Query("DELETE FROM poem_books WHERE poemId = :poemId AND bookId = :bookId")
     suspend fun removePlacement(poemId: String, bookId: String)
 
-    /** Every live poem with its latest version, once for each of its live books, books by name. */
+    /** Every live poem of the shelf (collected or not) with its latest version, once for each of its live books, books by name. */
     @Query(
-        "SELECT p.id, b.id AS bookId, b.name AS bookName, b.color AS bookColor, v.title, v.body FROM poems p " +
+        "SELECT p.id, b.id AS bookId, b.name AS bookName, b.color AS bookColor, v.title, v.body, p.author FROM poems p " +
             "JOIN poem_versions v ON v.poemId = p.id AND $LATEST " +
             "LEFT JOIN poem_books pb ON pb.poemId = p.id AND pb.position IS NOT NULL " +
             "LEFT JOIN books b ON b.id = pb.bookId " +
-            "WHERE p.deletedAt IS NULL ORDER BY p.id, b.name",
+            "WHERE p.deletedAt IS NULL AND (p.shelf = 'Collected') = :collected ORDER BY p.id, b.name",
     )
-    suspend fun searchable(): List<SearchRow>
+    suspend fun searchable(collected: Boolean): List<SearchRow>
 
     /** Moves the poem to the bin: it gets a deletion time. Its pages are taken away separately, see [setPosition]. */
     @Query("UPDATE poems SET deletedAt = :at WHERE id = :id")
@@ -216,7 +237,7 @@ interface PoemDao {
     @Query(
         "SELECT p.id, v.title, v.body, " +
             "COALESCE((SELECT group_concat(b.name, ', ') FROM poem_books pb JOIN books b ON b.id = pb.bookId " +
-            "WHERE pb.poemId = p.id), '') AS bookName, p.deletedAt AS deletedAt FROM poems p " +
+            "WHERE pb.poemId = p.id), '') AS bookName, p.deletedAt AS deletedAt, p.shelf, p.author FROM poems p " +
             "JOIN poem_versions v ON v.poemId = p.id AND $LATEST " +
             "WHERE p.deletedAt IS NOT NULL ORDER BY p.deletedAt DESC",
     )

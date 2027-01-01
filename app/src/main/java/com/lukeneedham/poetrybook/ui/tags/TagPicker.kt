@@ -43,7 +43,7 @@ import com.lukeneedham.poetrybook.ui.theme.AppTheme
  * Each existing book is a chip, tapped to add the tag or take it away, and below them a field
  * writes a new tag, which makes a new book.
  *
- * @param tags every book there is.
+ * @param tags every book of the poem's shelf.
  * @param selected the ids of the books the poem has the tag of.
  * @param onToggle adds or takes away the tag of the book with this id.
  * @param onCreate makes a new tag, a new book, with this name, and adds it to the poem.
@@ -56,6 +56,9 @@ internal fun TagPicker(
     onToggle: (bookId: String) -> Unit,
     onCreate: (name: String) -> Unit,
     modifier: Modifier = Modifier,
+    fieldModifier: Modifier = Modifier,
+    addModifier: Modifier = Modifier,
+    chipModifier: (Book) -> Modifier = { Modifier },
 ) {
     val colors = AppTheme.current.colors
     val newTag = rememberTextFieldState()
@@ -72,7 +75,12 @@ internal fun TagPicker(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             tags.forEach { tag ->
-                TagChip(tag = tag, selected = tag.id in selected, onClick = { onToggle(tag.id) })
+                TagChip(
+                    tag = tag,
+                    selected = tag.id in selected,
+                    onClick = { onToggle(tag.id) },
+                    modifier = chipModifier(tag),
+                )
             }
         }
         Row(
@@ -98,9 +106,9 @@ internal fun TagPicker(
                         inner()
                     }
                 },
-                modifier = Modifier.weight(1f),
+                modifier = fieldModifier.weight(1f),
             )
-            TextButton(onClick = ::create, enabled = name.isNotEmpty()) {
+            TextButton(onClick = ::create, enabled = name.isNotEmpty(), modifier = addModifier) {
                 Text(stringResource(R.string.add_tag), color = colors.paper.accent)
             }
         }
@@ -109,12 +117,12 @@ internal fun TagPicker(
 
 /** One book as a chip: filled with its cover colour when the poem has its tag, an outline when not. */
 @Composable
-private fun TagChip(tag: Book, selected: Boolean, onClick: () -> Unit) {
+private fun TagChip(tag: Book, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = AppTheme.current.colors
     val cover = coverColor(tag)
     val shape = RoundedCornerShape(50)
     Box(
-        modifier = Modifier
+        modifier = modifier
             .clip(shape)
             .then(if (selected) Modifier.background(cover) else Modifier.border(1.dp, cover, shape))
             .clickable(role = Role.Checkbox, onClick = onClick)

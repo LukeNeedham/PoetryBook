@@ -51,8 +51,8 @@ class PoetryRepository(private val context: Context) {
     /** The poems of the book in page order, or null if they could not be read. */
     suspend fun poems(bookId: String): List<Poem>? = runCatching { locked { store.poems(bookId) } }.getOrNull()
 
-    /** Every poem on the shelf with its current title and text, as of the last saved edit. */
-    suspend fun searchablePoems(): List<SearchPoem> = locked { store.searchablePoems() }
+    /** Every poem on the [shelf] with its current title and text, as of the last saved edit. */
+    suspend fun searchablePoems(shelf: Shelf): List<SearchPoem> = locked { store.searchablePoems(shelf) }
 
     /** The poem with its current title and text, or null if there is none or it could not be read. */
     suspend fun poem(poemId: String): Poem? = runCatching { locked { store.poem(poemId) } }.getOrNull()
@@ -82,10 +82,10 @@ class PoetryRepository(private val context: Context) {
 
     // --- Poems and the bin: done in the background ---
 
-    /** Saves the poem as a new version, and puts it in the book if it wasn't. */
+    /** Saves the poem (a new version, unless it is collected), and puts it in the book if it wasn't. */
     fun savePoem(bookId: String, poem: Poem) = inBackground { save(bookId, poem) }
 
-    /** Saves the poem as a new version, with exactly these books as its tags. [newTags] are made if they are in [bookIds]. */
+    /** Saves the poem (a new version, unless it is collected), with exactly these books as its tags. [newTags] are made if they are in [bookIds]. */
     fun savePoem(poem: Poem, bookIds: Set<String>, newTags: List<NewTag> = emptyList()) =
         inBackground { savePoem(poem, bookIds, newTags) }
 

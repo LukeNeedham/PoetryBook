@@ -30,7 +30,9 @@ class BackupReader(private val storage: BackupStorage) {
                 return@mapNotNull null
             }
             try {
-                BackupPoem(poem.id, poem.title, storage.read(file), poem.modifiedAt, poem.deletedAt, poem.bookIds)
+                BackupPoem(
+                    poem.id, poem.title, storage.read(file), poem.modifiedAt, poem.deletedAt, poem.bookIds, poem.shelf, poem.author,
+                )
             } catch (e: IOException) {
                 Logger.w("Backup file ${poem.file} can't be read: ${e.message}")
                 null

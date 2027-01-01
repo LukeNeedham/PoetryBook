@@ -1,5 +1,6 @@
 package com.lukeneedham.poetrybook.ui.book
 
+import com.lukeneedham.poetrybook.data.Shelf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -14,7 +15,6 @@ import com.lukeneedham.poetrybook.data.HistoryRepository
 import com.lukeneedham.poetrybook.data.Poem
 import com.lukeneedham.poetrybook.data.PoetryRepository
 import com.lukeneedham.poetrybook.data.ReadingPlaces
-import com.lukeneedham.poetrybook.data.db.OtherBookId
 import com.lukeneedham.poetrybook.data.db.OtherBookName
 import com.lukeneedham.poetrybook.data.sortedFor
 import kotlinx.coroutines.flow.first
@@ -39,6 +39,10 @@ class BookViewModel(
     var isLoaded by mutableStateOf(false)
         private set
 
+    /** The shelf of the book, once it has been read. */
+    var shelf by mutableStateOf(Shelf.Personal)
+        private set
+
     /** True if the book could not be read, e.g. it was deleted: there is nothing to show. */
     var loadFailed by mutableStateOf(false)
         private set
@@ -49,12 +53,14 @@ class BookViewModel(
     /** What each poem looked like when it was last written to the database. */
     private val stored = mutableStateMapOf<String, Poem>()
 
-    /** Every book on the shelf, from the database: the tags a poem can have. */
+    /** Every book of both shelves, from the database. */
     private var books: List<Book> by mutableStateOf(emptyList())
 
-    /** [books] in the order the bookshelf shows them. */
+    /** The tags a poem of this book can have, in the order the bookshelf shows them. */
     val tags: List<Book>
-        get() = books.filter { !it.isOther }.sortedFor(poetry.settings.bookSort)
+        get() = shelfBooks().sortedFor(poetry.settings.bookSort)
+
+    private fun shelfBooks(): List<Book> = books.filter { it.shelf == shelf && !it.isOther }
 
     /** The poem whose tags are being chosen, or null. */
     var taggedPoemId: String? by mutableStateOf(null)
@@ -74,8 +80,9 @@ class BookViewModel(
     }
 
     private suspend fun load() {
-        val exists = poetry.observeBooks().first().any { it.id == bookId }
-        val loaded = if (exists) poetry.poems(bookId) else null
+        val book = poetry.observeBooks().first().firstOrNull { it.id == bookId }
+        if (book != null) shelf = book.shelf
+        val loaded = if (book != null) poetry.poems(bookId) else null
         if (loaded == null) {
             loadFailed = true
             return
@@ -99,6 +106,8 @@ class BookViewModel(
 
     fun updateBody(id: String, body: String) = update(id) { it.copy(body = body) }
 
+    fun updateAuthor(id: String, author: String) = update(id) { it.copy(author = author) }
+
     private fun update(id: String, change: (Poem) -> Poem) {
         val index = poems.indexOfFirst { it.id == id }
         if (index < 0) return
@@ -107,7 +116,7 @@ class BookViewModel(
         poems[index] = updated
     }
 
-    /** Finishes the edit of the poem [id]: if it now differs from the version stored, saves it as a new version. */
+    /** Finishes the edit of the poem [id]: if it now differs from what is stored, saves it. */
     fun commit(id: String) {
         val poem = poems.firstOrNull { it.id == id } ?: return
         save(poem)
@@ -149,7 +158,7 @@ class BookViewModel(
         taggedPoemId = id
         selectedTagIds = emptySet()
         viewModelScope.launch {
-            val tagged = poetry.bookIdsOf(id) - OtherBookId
+            val tagged = poetry.bookIdsOf(id).filterNot(Shelf::isOtherBookId).toSet()
             if (taggedPoemId == id) selectedTagIds = tagged
         }
     }
@@ -165,7 +174,7 @@ class BookViewModel(
         val id = taggedPoemId ?: return
         val trimmed = name.trim()
         if (trimmed.isEmpty() || trimmed.equals(OtherBookName, ignoreCase = true)) return
-        val existing = books.firstOrNull { !it.isOther && it.name.equals(trimmed, ignoreCase = true) }
+        val existing = shelfBooks().firstOrNull { it.name.equals(trimmed, ignoreCase = true) }
         if (existing != null) {
             setTags(id, selectedTagIds + existing.id)
             return
@@ -188,7 +197,7 @@ class BookViewModel(
         val id = taggedPoemId ?: return null
         taggedPoemId = null
         // The poem stays in Other exactly while it has no other tag.
-        val stays = if (bookId == OtherBookId) selectedTagIds.isEmpty() else bookId in selectedTagIds
+        val stays = if (Shelf.isOtherBookId(bookId)) selectedTagIds.isEmpty() else bookId in selectedTagIds
         if (stays) return null
         val index = poems.indexOfFirst { it.id == id }
         if (index < 0) return null

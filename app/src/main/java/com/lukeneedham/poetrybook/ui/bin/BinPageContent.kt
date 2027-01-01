@@ -1,5 +1,6 @@
 package com.lukeneedham.poetrybook.ui.bin
 
+import com.lukeneedham.poetrybook.data.Shelf
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -70,8 +71,13 @@ internal fun BinPageContent(
             poems.forEach { poem ->
                 BinRow(
                     title = poem.title.ifBlank { stringResource(R.string.untitled) },
-                    subtitle = (if (poem.bookName.isBlank()) "" else stringResource(R.string.bin_poem_from, poem.bookName) + " · ") +
+                    subtitle = listOfNotNull(
+                        // The books of the two shelves can share names, so a collected poem says which it is.
+                        if (poem.shelf == Shelf.Collected) stringResource(R.string.shelf_collected) else null,
+                        poem.author.ifBlank { null },
+                        if (poem.bookName.isBlank()) null else stringResource(R.string.bin_poem_from, poem.bookName),
                         formatTimestamp(poem.deletedAt),
+                    ).joinToString(" · "),
                     onClick = { onOpenPoem(poem.id) },
                 )
             }

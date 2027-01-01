@@ -1,5 +1,7 @@
 package com.lukeneedham.poetrybook.ui.search
 
+import com.lukeneedham.common.uitag.testTag
+import com.lukeneedham.poetrybook.data.Shelf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +51,7 @@ import com.lukeneedham.poetrybook.ui.theme.AppTheme
 /** [all] is every poem to search, or null while they are still being read. */
 @Composable
 internal fun SearchPageContent(
+    shelf: Shelf,
     all: List<SearchPoem>?,
     onBack: () -> Unit,
     onOpenPoem: (SearchPoem) -> Unit,
@@ -91,14 +94,16 @@ internal fun SearchPageContent(
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (queryState.text.isEmpty()) {
                             Text(
-                                text = stringResource(R.string.search_hint),
+                                text = stringResource(
+                                    if (shelf == Shelf.Collected) R.string.search_hint_collected else R.string.search_hint,
+                                ),
                                 style = searchStyle.copy(color = colors.paper.faintText),
                             )
                         }
                         inner()
                     }
                 },
-                modifier = Modifier.weight(1f).focusRequester(focusRequester),
+                modifier = Modifier.testTag(SearchPageTags.field).weight(1f).focusRequester(focusRequester),
             )
             if (query.isNotEmpty()) {
                 IconButton(onClick = { queryState.edit { replace(0, length, "") } }) {
@@ -122,7 +127,11 @@ internal fun SearchPageContent(
         }
         LazyColumn(Modifier.fillMaxSize()) {
             items(results.orEmpty(), key = { it.id }) { poem ->
-                SearchResultRow(poem = poem, onClick = { onOpenPoem(poem) })
+                SearchResultRow(
+                    poem = poem,
+                    onClick = { onOpenPoem(poem) },
+                    modifier = Modifier.testTag(SearchPageTags.result(poem.title)),
+                )
             }
         }
     }
@@ -133,9 +142,25 @@ internal fun SearchPageContent(
 private fun Preview() {
     AppTheme {
         SearchPageContent(
+            shelf = Shelf.Personal,
             all = listOf(
                 SearchPoem("1", "a", "Evening", "The light goes slowly", listOf(SearchTag("a", "Love poems"))),
                 SearchPoem("2", "b", "First frost", "Silver on the grass", listOf(SearchTag("b", "Winter"))),
+            ),
+            onBack = {},
+            onOpenPoem = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, heightDp = 640)
+@Composable
+private fun PreviewCollected() {
+    AppTheme {
+        SearchPageContent(
+            shelf = Shelf.Collected,
+            all = listOf(
+                SearchPoem("1", "a", "Hope", "The thing with feathers", listOf(SearchTag("a", "Birds")), "Emily Dickinson"),
             ),
             onBack = {},
             onOpenPoem = {},

@@ -31,9 +31,9 @@ fun Router(backStack: NavBackStack<NavKey>, route: Route) {
     when (route) { // exhaustive: no `else`
         Route.Shelf -> ShelfPage(
             onOpenBook = { navigateTo(Route.Book(it)) },
-            onNewPoem = { navigateTo(Route.EditPoem()) },
+            onNewPoem = { navigateTo(Route.EditPoem(shelf = it)) },
             onOpenSettings = { navigateTo(Route.Settings) },
-            onOpenSearch = { navigateTo(Route.Search) },
+            onOpenSearch = { navigateTo(Route.Search(it)) },
         )
 
         is Route.Book -> BookPage(
@@ -46,6 +46,7 @@ fun Router(backStack: NavBackStack<NavKey>, route: Route) {
 
         is Route.EditPoem -> EditPoemPage(
             poemId = route.poemId,
+            shelf = route.shelf,
             onDone = ::onBack,
         )
 
@@ -55,12 +56,13 @@ fun Router(backStack: NavBackStack<NavKey>, route: Route) {
             onBack = ::onBack,
         )
 
-        Route.Search -> SearchPage(
+        is Route.Search -> SearchPage(
+            shelf = route.shelf,
             onBack = ::onBack,
             onOpenPoem = { poem ->
                 // A poem in no book has no book to open on, so it is opened on its own page.
                 val bookId = poem.bookId
-                navigateTo(if (bookId != null) Route.Book(bookId, poem.id) else Route.EditPoem(poem.id))
+                navigateTo(if (bookId != null) Route.Book(bookId, poem.id) else Route.EditPoem(poem.id, route.shelf))
             },
         )
 

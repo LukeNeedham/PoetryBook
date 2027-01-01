@@ -73,7 +73,8 @@ class SchemaConstraintsTest : DatabaseTestBase() {
     @Test
     fun `books has the documented columns`() {
         val columns = query("PRAGMA table_info(books)").associate { it["name"]!! to it }
-        assertEquals(setOf("id", "name", "color", "updatedAt"), columns.keys)
+        assertEquals(setOf("id", "name", "color", "updatedAt", "shelf"), columns.keys)
+        assertEquals("1", columns.getValue("shelf")["notnull"])
         assertEquals("1", columns.getValue("id")["pk"])
         assertEquals("1", columns.getValue("name")["notnull"])
         assertEquals("0", columns.getValue("color")["notnull"])
@@ -85,7 +86,9 @@ class SchemaConstraintsTest : DatabaseTestBase() {
     @Test
     fun `poems has the documented columns`() {
         val columns = query("PRAGMA table_info(poems)").associate { it["name"]!! to it }
-        assertEquals(setOf("id", "notes", "deletedAt"), columns.keys)
+        assertEquals(setOf("id", "notes", "deletedAt", "shelf", "author"), columns.keys)
+        assertEquals("1", columns.getValue("shelf")["notnull"])
+        assertEquals("1", columns.getValue("author")["notnull"])
         assertEquals("1", columns.getValue("id")["pk"])
         assertEquals("1", columns.getValue("notes")["notnull"])
         assertEquals("0", columns.getValue("deletedAt")["notnull"])

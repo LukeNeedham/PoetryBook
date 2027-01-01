@@ -71,3 +71,15 @@ val Migration1To2 = object : Migration(1, 2) {
         db.execSQL("DROP TABLE `backup_books`")
     }
 }
+
+/**
+ * Version 2 -> 3: there are two shelves. Every book and poem there is goes on the personal one, and poems get an
+ * author, empty. Only columns are added, so nothing is touched.
+ */
+val Migration2To3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `books` ADD COLUMN `shelf` TEXT NOT NULL DEFAULT 'Personal'")
+        db.execSQL("ALTER TABLE `poems` ADD COLUMN `shelf` TEXT NOT NULL DEFAULT 'Personal'")
+        db.execSQL("ALTER TABLE `poems` ADD COLUMN `author` TEXT NOT NULL DEFAULT ''")
+    }
+}

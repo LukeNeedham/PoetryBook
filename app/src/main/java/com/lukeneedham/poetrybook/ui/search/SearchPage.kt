@@ -1,5 +1,7 @@
 package com.lukeneedham.poetrybook.ui.search
 
+import org.koin.core.parameter.parametersOf
+import com.lukeneedham.poetrybook.data.Shelf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -50,16 +52,17 @@ import com.lukeneedham.poetrybook.ui.theme.AppTheme
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Every poem in every book, filtered by what is typed in the search bar and ordered by how well
+ * Every poem of [shelf], filtered by what is typed in the search bar and ordered by how well
  * they match it, or alphabetically by title while the bar is empty. Searches the current title and
  * text of each poem only.
  */
 @Composable
 fun SearchPage(
+    shelf: Shelf,
     onBack: () -> Unit,
     onOpenPoem: (SearchPoem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val viewModel = koinViewModel<SearchViewModel>()
-    SearchPageContent(all = viewModel.all, onBack = onBack, onOpenPoem = onOpenPoem, modifier = modifier)
+    val viewModel = koinViewModel<SearchViewModel>(parameters = { parametersOf(shelf) })
+    SearchPageContent(shelf = viewModel.shelf, all = viewModel.all, onBack = onBack, onOpenPoem = onOpenPoem, modifier = modifier)
 }

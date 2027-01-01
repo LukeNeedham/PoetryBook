@@ -1,5 +1,6 @@
 package com.lukeneedham.poetrybook.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -8,10 +9,10 @@ import androidx.room.PrimaryKey
 // The schema, its relations and the reasons for them are written up in docs/database.md.
 // Timestamps are epoch milliseconds (UTC). Ids are random UUID strings generated in the app.
 
-/** The id of the book called Other, which holds every poem that has no other tag. See [BookEntity]. */
+/** The id of the personal shelf's book Other; see `Shelf.otherBookId` for the other shelf's. */
 const val OtherBookId = "other"
 
-/** The name of the book [OtherBookId]. */
+/** The name of each shelf's book Other, which holds its poems that have no other tag. See [BookEntity] and `Shelf.otherBookId`. */
 const val OtherBookName = "Other"
 
 /**
@@ -26,7 +27,9 @@ const val OtherBookName = "Other"
  * its tags, so the book comes back when the poem is restored. The row is deleted when no poem at all,
  * live or in the bin, has the tag any more, and that is the only way a book goes.
  *
- * One book is special: [OtherBookId], called [OtherBookName]. A poem is never without a tag: a poem
+ * Each shelf ([shelf], the name of a `Shelf`) has books of its own, and a poem only has tags of its own shelf.
+ *
+ * One book of each shelf is special: the one with id `Shelf.otherBookId`, called [OtherBookName]. A poem is never without a tag: a poem
  * with no other tag has this one, and loses it as soon as it gets another. It is made when the first
  * poem needs it, and unlike the others its row is never deleted.
  *
@@ -38,6 +41,7 @@ data class BookEntity(
     val name: String,
     val color: Int?,
     val updatedAt: Long,
+    @ColumnInfo(defaultValue = "Personal") val shelf: String = "Personal",
 )
 
 /**
@@ -51,6 +55,9 @@ data class BookEntity(
  * A poem belongs to no book of its own: the books it is in are its tags, in [PoemBookEntity]
  * (many poems to many books). A poem may have no tag at all.
  *
+ * - [shelf] is the name of the `Shelf` the poem is on. It never changes.
+ * - [author] is who wrote a collected poem, or empty if that isn't known. It is not what says which shelf a poem is on.
+ *   A personal poem has none. Like [notes] it isn't part of a version.
  * - [notes] is the poem's notepad: one per poem and shared by every version, which is why it is a
  *   column here (one-to-one) and not in the version table.
  * - [deletedAt] is null for a live poem; non-null means it is in the bin since then. A binned poem
@@ -61,6 +68,8 @@ data class PoemEntity(
     @PrimaryKey val id: String,
     val notes: String = "",
     val deletedAt: Long? = null,
+    @ColumnInfo(defaultValue = "Personal") val shelf: String = "Personal",
+    @ColumnInfo(defaultValue = "") val author: String = "",
 )
 
 /**
@@ -108,7 +117,8 @@ data class PoemBookEntity(
  * One saved state of a poem's title and text: the poem as it was from [createdAt], when that edit
  * was saved, until the next version.
  *
- * Versions are append-only: the app never updates one. [createdAt] is what identifies a version
+ * Versions of a personal poem are append-only: the app never updates one. A collected poem has no history: it has one
+ * version, which an edit overwrites. [createdAt] is what identifies a version
  * within its poem, so the key is the pair ([poemId], [createdAt]) — a timestamp alone would not be
  * unique across poems, as a restore creates many at once. The app keeps the timestamps of one
  * poem strictly increasing, so newest-first order is well defined.

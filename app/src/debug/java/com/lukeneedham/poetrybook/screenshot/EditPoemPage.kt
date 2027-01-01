@@ -27,6 +27,7 @@ private fun EditPoemPageScreenshot() {
             ),
             onTitleChange = {},
             onBodyChange = {},
+            onAuthorChange = {},
             onToggleTag = {},
             onCreateTag = {},
             onSave = {},

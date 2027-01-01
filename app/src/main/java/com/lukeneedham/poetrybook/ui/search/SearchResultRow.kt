@@ -22,11 +22,12 @@ import com.lukeneedham.poetrybook.R
 import com.lukeneedham.poetrybook.data.Book
 import com.lukeneedham.poetrybook.data.SearchPoem
 import com.lukeneedham.poetrybook.data.SearchTag
+import com.lukeneedham.poetrybook.ui.poem.AuthorLine
 import com.lukeneedham.poetrybook.ui.shelf.coverColor
 import com.lukeneedham.poetrybook.ui.tags.TagPill
 import com.lukeneedham.poetrybook.ui.theme.AppTheme
 
-/** One poem found by the search: its title, and under it a pill for each of its tags. */
+/** One poem found by the search: its title, its author if it has one, and under them a pill for each of its tags. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SearchResultRow(poem: SearchPoem, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -50,6 +51,7 @@ internal fun SearchResultRow(poem: SearchPoem, onClick: () -> Unit, modifier: Mo
             ),
             color = if (untitled) colors.paper.faintText else colors.paper.text,
         )
+        if (poem.author.isNotBlank()) AuthorLine(poem.author)
         if (poem.tags.isNotEmpty()) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -82,6 +84,12 @@ private fun PreviewNoTags() {
 private fun PreviewUntitledManyTags() {
     val tags = listOf("Love poems", "Winter", "Nature", "Misc", "Blog", "Loose").map { SearchTag(it, it) }
     PreviewRow(SearchPoem("3", "Blog", "", "", tags))
+}
+
+@Preview
+@Composable
+private fun PreviewCollected() {
+    PreviewRow(SearchPoem("4", "a", "Hope", "", listOf(SearchTag("a", "Birds")), "Emily Dickinson"))
 }
 
 @Composable
